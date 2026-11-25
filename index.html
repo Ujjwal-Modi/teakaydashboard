@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Teakay Dashboards</title>
+<link rel="icon" href="/portal/teakay-logo.jpg">
+<link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <img class="logo" src="/portal/teakay-logo.jpg" alt="Teakay">
+    <div class="titles"><h1>Teakay Dashboards</h1><p id="hello">&nbsp;</p></div>
+    <div class="who">
+      <button class="btn ghost small" id="pwBtn" type="button" hidden>Change password</button>
+      <a class="btn small" href="/api/auth/logout">Log out</a>
+    </div>
+  </div>
+</header>
+<main>
+  <p class="err" id="denied" hidden></p>
+  <h2 class="section-h">Your dashboards</h2>
+  <div class="cards" id="cards"><div class="empty">Loading…</div></div>
+</main>
+
+<dialog id="pwDlg">
+  <form id="pwForm" method="dialog" novalidate>
+    <h2>Change your password</h2>
+    <label class="field"><span>Current password</span><input type="password" id="pwCur" autocomplete="current-password"></label>
+    <label class="field"><span>New password</span><input type="password" id="pwNew" autocomplete="new-password"></label>
+    <label class="field"><span>New password again</span><input type="password" id="pwNew2" autocomplete="new-password"></label>
+    <p class="hint">At least 8 characters. Your other devices will be signed out.</p>
+    <p class="err" id="pwErr" hidden></p>
+    <p class="okmsg" id="pwOk" hidden>Password changed.</p>
+    <div class="dlg-foot"><button class="btn ghost" type="button" id="pwCancel">Close</button><button class="btn solid" type="submit" id="pwSave">Save</button></div>
+  </form>
+</dialog>
+<script src="/portal/home.js"></script>
+</body>
+</html>

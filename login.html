@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Sign in · Teakay Dashboards</title>
+<link rel="icon" href="/portal/teakay-logo.jpg">
+<link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <img class="logo" src="/portal/teakay-logo.jpg" alt="Teakay">
+    <h1>Teakay Dashboards</h1>
+    <p class="sub">Sign in with the login ID and password given to you.</p>
+    <form id="f" novalidate>
+      <label class="field"><span>Login ID</span><input type="text" id="id" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+      <label class="field"><span>Password</span><span class="pwwrap"><input type="password" id="pw" autocomplete="current-password" required><button type="button" class="show" id="show" aria-label="Show password">Show</button></span></label>
+      <p class="err" id="err" role="alert" hidden></p>
+      <button class="btn solid" id="go" type="submit">Sign in</button>
+    </form>
+    <p class="foot">Forgot your password? Ask the administrator to reset it.</p>
+  </div>
+</div>
+<script src="/portal/login.js"></script>
+</body>
+</html>

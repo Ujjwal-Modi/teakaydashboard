@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Work Check</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <script src="/portal/bar.js" defer></script>
+  <div class="dw">
+    <header class="dw-band">
+      <div class="dw-band__top">
+        <img class="dw-logo" src="/portal/teakay-logo.jpg" alt="Teakay">
+        <div class="dw-band__titles">
+          <h1 class="dw-title">Daily Work Check</h1>
+          <p class="dw-band__sub">Sales team field report, read live from Google Sheets</p>
+        </div>
+      </div>
+      <div class="dw-controls">
+        <div class="dw-range">
+          <button type="button" id="prevRange" class="dw-step" aria-label="Previous period">‹</button>
+          <button type="button" id="rangeBtn" class="dw-range__btn" aria-haspopup="dialog" aria-expanded="false">
+            <span class="dw-range__icon" aria-hidden="true">📅</span><span id="rangeLabel">Loading…</span>
+          </button>
+          <button type="button" id="nextRange" class="dw-step" aria-label="Next period">›</button>
+          <div id="calendar" class="dw-cal" role="dialog" aria-label="Choose dates" hidden></div>
+        </div>
+        <select id="teamFilter" class="dw-select dw-band-select" aria-label="Team">
+          <option value="all">All teams</option>
+        </select>
+        <div class="dw-mode" role="group" aria-label="Show averages or totals">
+          <button type="button" class="dw-mode__btn is-on" data-mode="avg">Avg</button>
+          <button type="button" class="dw-mode__btn" data-mode="total">Total</button>
+        </div>
+      </div>
+      <dl id="ledger" class="dw-ledger" hidden></dl>
+    </header>
+
+    <div id="alert" class="dw-alert" role="alert" hidden></div>
+
+    <main class="dw-main">
+      <div class="dw-toolbar">
+        <div class="dw-views" role="tablist" aria-label="View">
+          <button type="button" class="dw-view is-on" data-view="team">Team</button>
+          <button type="button" class="dw-view" data-view="summary">Summary</button>
+          <button type="button" class="dw-view" data-view="sheet">Full sheet</button>
+        </div>
+        <div id="filters" class="dw-filters">
+          <input type="search" id="search" class="dw-input" placeholder="Search name or remark" aria-label="Search name or remark" />
+          <select id="typeFilter" class="dw-input" aria-label="Filter by type">
+            <option value="all">All types</option>
+          </select>
+          <label class="dw-toggle"><input type="checkbox" id="onlyFlagged" /> Only red flags</label>
+        </div>
+      </div>
+
+      <div id="content"><p class="dw-empty">Loading the sheet…</p></div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+# Teakay Dashboards (dashboard.teakay.biz)
+
+One website with a login. Each user signs in with a login ID and password, and sees only the dashboards the administrator has given them:
+
+- **Production Dashboard** (`/production/`)
+- **Distribution Dashboard** (`/distribution/`)
+- **Daily Work Check** (`/daily/`)
+- **Admin panel** (`/admin/`): create users, set or reset passwords, tick which dashboards each user can open, switch logins off, delete users.
+
+Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
+
+## How the login works
+
+- Every request goes through `middleware.js` on Vercel's server before any page or data is sent. Without a valid login, pages go to `/login` and data calls get "401". A user without access to a dashboard is sent back to the home page, even if they type the dashboard's URL.
+- Passwords are stored as scrypt hashes (never as plain text) in an Upstash Redis store.
+- The login cookie lasts 7 days and can't be read by page scripts. It is checked against the user list on every request, so **switching a user off or resetting their password signs them out at once on every device**. Access changes apply on their next page load.
+- 10 wrong passwords for one login ID locks it for 15 minutes.
+- The Production sheet ID and the Distribution Apps Script URL are now only on the server (`api/production.js`, `api/distribution.js`). They no longer appear in the pages' code.
+
+### Built-in administrator
+
+`ADMIN_USER` and `ADMIN_PASSWORD` in Vercel settings make a built-in admin login that always works, so you can't lock yourself out. It can open everything and manage users. Change its password by changing `ADMIN_PASSWORD` in Vercel and redeploying (this signs it out everywhere). You can also tick "Admin panel" for other users.
+
+## Files
+
+| Path | What it is |
+|---|---|
+| `middleware.js` | Login and access check on every request |
+| `login.html`, `index.html` | Sign-in page and home page (list of your dashboards) |
+| `admin/index.html` | Admin panel |
+| `portal/` | Shared CSS, scripts and the Teakay logo. `bar.js` adds the dark bar at the top of each dashboard (switch dashboard, log out) |
+| `production/index.html` | Production dashboard (reads the sheet through `/api/production`) |
+| `distribution/index.html` | Distribution dashboard (reads the Apps Script through `/api/distribution`) |
+| `daily/` | Daily Work Check page (`index.html`, `style.css`, `script.js`) |
+| `api/auth/*` | Sign in, sign out, who am I, change own password |
+| `api/admin/users.js` | Create, change and delete users (admins only) |
+| `api/production.js`, `api/distribution.js` | Read the sheets on the server for logged-in users |
+| `api/_lib/auth.js` | Shared login code. The list of dashboards is at the top (`DASHBOARDS`) |
+| `api/sheets.js`, `api/_sheet.js` | Daily Work Check data (from your existing project, with the login check added) |
+
+## Set up
+
+### 1. Make the repository
+1. Create a new GitHub repository (private), for example `teakay-dashboards`, put the contents of this folder in it, and push.
+
+### 2. Create the Vercel project
+1. In Vercel, **Add New → Project**, import the repository. Framework Preset: **Other**. Root Directory: `./`. Leave build settings empty.
+2. Before the first deploy (or straight after), open the project's **Storage** tab → **Create Database** → **Upstash for Redis** (free plan) → connect it to this project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` (or `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) by itself.
+
+### 3. Settings → Environment Variables (Production and Preview)
+
+| Name | Required | Value |
+|---|---|---|
+| `SESSION_SECRET` | Yes | A long random text, at least 32 characters. Make one at a terminal with `openssl rand -hex 32`, or type 40+ random letters and numbers. Changing it signs everyone out. |
+| `ADMIN_USER` | Yes | The built-in admin's login ID, for example `ujjwal` |
+| `ADMIN_PASSWORD` | Yes | The built-in admin's password (12+ characters recommended) |
+| `GOOGLE_API_KEY` | Yes | Same as in the old Daily Work Check project |
+| `SHEET_ID`, `LOG_TAB`, `STAFF_TAB` | Optional | Only if you had set them in the old Daily Work Check project |
+| `PRODUCTION_SHEET_ID` | Optional | Only if the Production sheet changes |
+| `DISTRIBUTION_API_URL` | Optional | Only if the Distribution Apps Script URL changes |
+| `DISTRIBUTION_API_KEY` | Optional | See "Lock the Apps Script" below |
+
+Redeploy after adding or changing a variable.
+
+### 4. Connect dashboard.teakay.biz
+1. Vercel project → **Settings → Domains** → add `dashboard.teakay.biz`. Vercel shows a CNAME value.
+2. In Hostinger → Domains → teakay.biz → **DNS / Nameservers**, add a record: Type `CNAME`, Name `dashboard`, Target = the value Vercel showed. TTL as default.
+3. Wait until Vercel shows the domain as valid (minutes, sometimes up to an hour). HTTPS is set up by Vercel.
+
+### 5. Add users
+Go to `https://dashboard.teakay.biz`, sign in with `ADMIN_USER` / `ADMIN_PASSWORD`, open **Admin panel → + Add user**. A password is filled in for you; tick the dashboards, save, and share the login ID and password with the person. They can change their password from the home page.
+
+### 6. Close the old addresses
+Once everything works here, remove or switch off the old separate URLs (the old Daily Work Check Vercel project, the old Production page and distributor.teakay.biz). Otherwise the dashboards are still open there without a login.
+
+## Lock the Apps Script (recommended)
+
+The Distribution Apps Script web app still answers anyone who knows its URL. The URL is no longer in any page, but you can also make it need a key:
+
+1. In the Apps Script editor: **Project Settings → Script properties → Add**: `KEY` = a long random text.
+2. At the top of `doGet(e)` add:
+   ```js
+   if ((e.parameter.key || "") !== PropertiesService.getScriptProperties().getProperty("KEY")) {
+     return ContentService.createTextOutput(JSON.stringify({ error: "Not allowed" })).setMimeType(ContentService.MimeType.JSON);
+   }
+   ```
+3. **Deploy → Manage deployments → Edit → New version → Deploy** (keeps the same URL).
+4. In Vercel add `DISTRIBUTION_API_KEY` with the same text, and redeploy.
+
+The Production sheet must stay "Anyone with the link: Viewer" because it is read with a public link; its ID is now only on the server.
+
+## Adding a fourth dashboard later
+1. Put its files in a new folder, for example `stores/`, and add `<script src="/portal/bar.js" defer></script>` just after its `<body>` tag.
+2. Add it to `DASHBOARDS` in `api/_lib/auth.js` (key, name, path, description).
+3. Add its key to `AREAS` in `middleware.js` (the folder and any of its `/api/` paths), and to the built-in admin's access list in `middleware.js` (`userOf`).
+4. If it reads a sheet in the browser, move that call into an `api/` file like `api/production.js` so it is behind the login.
+
+## Testing locally
+Install the Vercel CLI, then `vercel link`, `vercel env pull` and `vercel dev`. Opening the HTML files directly won't work, because the login and data run on the server.

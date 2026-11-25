@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teakay Distribution Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Teakay brand: red flag on white, warm charcoal text, blush tints. Layout: header band, filter bar, KPI strip, then charts and tables in a 2-column grid. */
+  --red:#BF0006;
+  --red-dark:#8E0005;
+  --ink:#302E2E;
+  --muted:#6F6767;
+  --blush:#FFF5F5;
+  --rose:#F8E5E6;
+  --line:#EADFDF;
+  --paper:#FFFFFF;
+  --bg:#FAF6F5;
+  --gold:#C9973F;
+  --good:#2E7D4F;
+  --warn:#B86E00;
+  --font-display:"Anton","Impact","Arial Narrow",sans-serif;
+  --font-body:"Work Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+/* header */
+.top{background:var(--paper);border-bottom:4px solid var(--red)}
+.top-inner{max-width:1280px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{height:58px;width:auto;display:block}
+.titles{display:flex;flex-direction:column;gap:2px;flex:1;min-width:220px}
+.titles h1{font-family:var(--font-display);font-weight:400;font-size:28px;letter-spacing:.5px;text-transform:uppercase;color:var(--red);line-height:1.05}
+.titles p{margin:0;color:var(--muted);font-size:13px}
+.status{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--rose);color:var(--red-dark);font-size:12px;font-weight:600;white-space:nowrap}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+.chip.live .dot{background:var(--good)}
+.chip.live{background:#E7F3EC;color:var(--good)}
+.btn{border:1.5px solid var(--red);background:var(--paper);color:var(--red);border-radius:999px;padding:6px 14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--blush)}
+.btn.solid{background:var(--red);color:#fff}
+.btn.solid:hover{background:var(--red-dark)}
+
+main{max-width:1280px;margin:0 auto;padding:18px 20px 40px;display:flex;flex-direction:column;gap:18px}
+
+/* notices */
+.notice{border-left:4px solid var(--warn);background:#FFF8EC;padding:10px 14px;border-radius:6px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.notice[hidden]{display:none}
+.notice.err{border-color:var(--red);background:var(--blush)}
+
+/* filters */
+.filters{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.field input,.field select{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--paper);min-width:150px}
+.quick{display:flex;gap:6px;flex-wrap:wrap}
+.quick button{border:1px solid var(--line);background:var(--blush);border-radius:6px;padding:7px 10px;cursor:pointer;font-size:13px}
+.quick button:hover,.quick button.on{border-color:var(--red);color:var(--red)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;border-top:3px solid var(--red)}
+.kpi.network{border-top-color:var(--ink)}
+.kpi.field{border-top-color:var(--gold)}
+.kpi .lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.kpi .val{font-family:var(--font-display);font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.kpi .sub{font-size:12px;color:var(--muted)}
+
+/* panels */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{font-family:var(--font-display);font-weight:400;font-size:19px;letter-spacing:.4px;text-transform:uppercase;color:var(--ink);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.panel h2 small{font-family:var(--font-body);font-size:12px;text-transform:none;letter-spacing:0;color:var(--muted);font-weight:500}
+.panel.err-state{opacity:.55}
+
+/* bar charts */
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:grid;grid-template-columns:130px 1fr 70px;align-items:center;gap:10px}
+.bar-row .name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{height:18px;background:var(--blush);border-radius:4px;position:relative;overflow:hidden;display:flex}
+.bar-fill{height:100%;background:var(--red)}
+.bar-fill.b2{background:var(--gold)}
+.bar-row .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;font-size:13px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.empty{color:var(--muted);font-size:13px;padding:6px 0}
+
+/* tables */
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:2px solid var(--line);padding:7px 8px;white-space:nowrap;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right}
+th:hover{color:var(--red)}
+td{border-bottom:1px solid var(--line);padding:7px 8px;font-variant-numeric:tabular-nums;vertical-align:top}
+tr:hover td{background:var(--blush)}
+tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:none}
+.type{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.type.ss{background:var(--red);color:#fff}
+.type.st{background:var(--rose);color:var(--red-dark)}
+.type.sub{background:#F1ECE4;color:#6B4E1F}
+.flag{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:4px;white-space:nowrap}
+.flag.bad{background:var(--blush);color:var(--red)}
+.flag.warn{background:#FFF1DC;color:var(--warn)}
+.flag.ok{background:#E7F3EC;color:var(--good)}
+.dim{color:var(--muted)}
+.search{border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-width:200px}
+.combo{position:relative;display:flex;align-items:center}
+.combo input{border:1px solid var(--line);border-radius:6px;padding:7px 52px 7px 9px;background:var(--paper);min-width:170px;width:100%}
+.combo-btn,.combo-clear{position:absolute;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;color:var(--muted);height:28px;width:24px;padding:0;font-size:14px}
+.combo-btn{right:4px}
+.combo-clear{right:26px;font-size:17px}
+.combo-btn:hover,.combo-clear:hover{color:var(--red)}
+.combo-list{position:absolute;top:calc(100% + 4px);left:0;min-width:100%;max-height:280px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:8px;box-shadow:0 10px 26px rgba(48,46,46,.16);z-index:60}
+.combo-list[hidden]{display:none}
+.combo-list li{padding:7px 10px;border-radius:5px;cursor:pointer;white-space:nowrap;font-size:13px}
+.combo-list li.all{color:var(--muted);border-bottom:1px solid var(--line);border-radius:0;margin-bottom:2px}
+.combo-list li.act,.combo-list li:hover{background:var(--rose);color:var(--red-dark)}
+.combo-list li.sel{font-weight:700}
+.combo-list li mark{background:none;color:var(--red);font-weight:700}
+.combo-list li.none{color:var(--muted);cursor:default;background:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.seg button{border:none;background:var(--paper);padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
+.seg button.on{background:var(--red);color:#fff}
+.seg button:not(.on):hover{color:var(--red)}
+.head-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.panel-search{border:1px solid var(--line);border-radius:6px;padding:5px 9px;min-width:170px;font-size:13px}
+.panel-search:focus,.field input:focus{border-color:var(--red);outline:none}
+.region{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#F1ECE4;color:#6B4E1F;white-space:nowrap}
+footer{max-width:1280px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
+/* links and detail view */
+a.dlink{color:var(--ink);font-weight:600;text-decoration:none;border-bottom:1px dashed var(--red)}
+a.dlink:hover{color:var(--red)}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--red);font-weight:600;text-decoration:none}
+.back:hover{text-decoration:underline}
+.dhead{background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.dhead h2{font-family:var(--font-display);font-weight:400;font-size:30px;letter-spacing:.4px;text-transform:uppercase;line-height:1.1}
+.dmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px 18px}
+.info div{display:flex;flex-direction:column;gap:2px}
+.info dt{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.info dd{margin:0;font-weight:500}
+.chart-box{position:relative;height:300px}
+.chart-box.tall{height:360px}
+.view[hidden]{display:none}
+/* date range calendar */
+.field.rel{position:relative}
+.range-btn{border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:var(--paper);min-width:250px;text-align:left;cursor:pointer;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+.range-btn:hover{border-color:var(--red)}
+.range-btn svg{flex:none;color:var(--red)}
+.range-btn .caret{margin-left:auto;color:var(--muted)}
+.cal-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:50;background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:10px;box-shadow:0 12px 32px rgba(48,46,46,.18);padding:14px;display:flex;flex-direction:column;gap:12px}
+.cal-pop[hidden]{display:none}
+.cal-months{display:flex;gap:22px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px;height:30px}
+.cal-nav{border:none;background:var(--blush);border-radius:6px;width:30px;height:30px;cursor:pointer;color:var(--red);font-size:17px;line-height:1}
+.cal-nav:hover{background:var(--rose)}
+.cal-nav.ghost,.cal-next-small{visibility:hidden}
+.cal-grid{display:grid;grid-template-columns:repeat(7,34px)}
+.cal-dow{font-size:11px;color:var(--muted);text-align:center;padding:4px 0;font-weight:600}
+.cal-d{height:34px;border:none;background:none;cursor:pointer;font:inherit;font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
+.cal-d:hover{background:var(--rose);border-radius:6px}
+.cal-d.in{background:var(--blush);border-radius:0}
+.cal-d.start,.cal-d.end{background:var(--red);color:#fff;border-radius:6px;font-weight:700}
+.cal-d.today:not(.start):not(.end){box-shadow:inset 0 0 0 1px var(--red);border-radius:6px}
+.cal-d.after{color:#BDB3B3}
+.cal-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.cal-hint{font-size:12px;color:var(--muted)}
+.cal-btns{display:flex;gap:8px}
+.mtd-day{position:relative}
+.mtd-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:50;background:var(--paper);border:1px solid var(--line);border-top:3px solid var(--red);border-radius:10px;box-shadow:0 12px 32px rgba(48,46,46,.18);padding:12px;display:flex;flex-direction:column;gap:10px;width:max-content}
+.mtd-pop[hidden]{display:none}
+.mtd-pop .cal-d.sel{background:var(--red);color:#fff;border-radius:6px;font-weight:700}
+.mtd-pop .cal-hint{max-width:238px}
+.mtd-sel{border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:5px 10px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.mtd-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;background:var(--paper);padding:5px 12px;font:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}
+.mtd-btn:hover,.mtd-sel:hover{border-color:var(--red)}
+.mtd-btn svg{color:var(--red)}
+@media (max-width:640px){.mtd-pop{right:auto;left:0}}
+@media (max-width:640px){.cal-months>div+div{display:none}.cal-pop{left:-6px}.cal-next-small{visibility:visible}}
+@media (max-width:520px){
+  .bar-row{grid-template-columns:90px 1fr 56px}
+  .kpi .val{font-size:24px}
+  .logo{height:44px}
+}
+@media (prefers-reduced-motion:no-preference){.bar-fill{transition:width .4s ease}}
+</style>
+</head>
+<body>
+<script src="/portal/bar.js" defer></script>
+<header class="top">
+  <div class="top-inner">
+    <img class="logo" alt="Teakay" src="data:image/jpeg;base64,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">
+    <div class="titles">
+      <h1>Distribution Dashboard</h1>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="notice" id="notice" hidden><span id="noticeText"></span><button class="btn solid" id="noticeBtn" type="button" hidden>Allow access</button></div>
+
+  <div class="view" id="overview" style="display:flex;flex-direction:column;gap:18px">
+  <section class="filters" aria-label="Filters">
+    <div class="field rel"><label for="fRangeBtn">Period</label>
+      <button type="button" id="fRangeBtn" class="range-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="calPop">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+        <span id="fRangeText">Choose dates</span><span class="caret">&#9662;</span></button>
+      <input type="hidden" id="fFrom"><input type="hidden" id="fTo">
+      <div class="cal-pop" id="calPop" role="dialog" aria-label="Choose a date range" hidden></div>
+    </div>
+    <div class="field combo-field"><label for="fState">State</label><div class="combo"><input id="fState" type="text" placeholder="All states" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fStateList" aria-autocomplete="list"><button type="button" class="combo-clear" tabindex="-1" aria-label="Clear state" hidden>&times;</button><button type="button" class="combo-btn" tabindex="-1" aria-label="Show state options">&#9662;</button><ul class="combo-list" id="fStateList" role="listbox" hidden></ul></div></div>
+    <div class="field combo-field"><label for="fRegion">Region</label><div class="combo"><input id="fRegion" type="text" placeholder="All regions" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fRegionList" aria-autocomplete="list"><button type="button" class="combo-clear" tabindex="-1" aria-label="Clear region" hidden>&times;</button><button type="button" class="combo-btn" tabindex="-1" aria-label="Show region options">&#9662;</button><ul class="combo-list" id="fRegionList" role="listbox" hidden></ul></div></div>
+    <div class="field combo-field"><label for="fDistrict">District</label><div class="combo"><input id="fDistrict" type="text" placeholder="All districts" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fDistrictList" aria-autocomplete="list"><button type="button" class="combo-clear" tabindex="-1" aria-label="Clear district" hidden>&times;</button><button type="button" class="combo-btn" tabindex="-1" aria-label="Show district options">&#9662;</button><ul class="combo-list" id="fDistrictList" role="listbox" hidden></ul></div></div>
+    <div class="field combo-field"><label for="fType">Type</label><div class="combo"><input id="fType" type="text" placeholder="All types" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fTypeList" aria-autocomplete="list"><button type="button" class="combo-clear" tabindex="-1" aria-label="Clear type" hidden>&times;</button><button type="button" class="combo-btn" tabindex="-1" aria-label="Show type options">&#9662;</button><ul class="combo-list" id="fTypeList" role="listbox" hidden></ul></div></div>
+    <div class="field combo-field"><label for="fSales">Salesperson</label><div class="combo"><input id="fSales" type="text" placeholder="All salespeople" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="fSalesList" aria-autocomplete="list"><button type="button" class="combo-clear" tabindex="-1" aria-label="Clear salesperson" hidden>&times;</button><button type="button" class="combo-btn" tabindex="-1" aria-label="Show salesperson options">&#9662;</button><ul class="combo-list" id="fSalesList" role="listbox" hidden></ul></div></div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Summary"></section>
+
+  <section class="panel" id="oMtd"></section>
+
+  <div class="grid2">
+    <section class="panel" id="pStock">
+      <div class="panel-head"><h2>Stock in hand by district</h2><div class="head-tools"><div class="seg" role="group" aria-label="Rows to show" data-lim="stock"><button type="button" data-n="10" class="on">Top 10</button><button type="button" data-n="0">All</button></div><input class="panel-search" id="sStock" type="search" placeholder="Search district" aria-label="Search district in stock chart"></div></div>
+      <div class="bars" id="stockBars"></div>
+    </section>
+    <section class="panel" id="pVisits">
+      <div class="panel-head"><h2>Visits and retailing by district</h2><div class="head-tools"><div class="seg" role="group" aria-label="Rows to show" data-lim="visit"><button type="button" data-n="10" class="on">Top 10</button><button type="button" data-n="0">All</button></div><input class="panel-search" id="sVisit" type="search" placeholder="Search district" aria-label="Search district in visits chart"></div></div>
+      <div class="legend"><span><i style="background:var(--red)"></i>Non-retailing visits</span><span><i style="background:var(--gold)"></i>Retailing visits</span></div>
+      <div class="bars" id="visitBars"></div>
+    </section>
+  </div>
+
+  <section class="panel" id="pRegion">
+    <div class="panel-head"><h2>By region</h2></div>
+    <div class="tbl-wrap"><table id="tRegion"></table></div>
+  </section>
+
+  <section class="panel" id="pDistrict">
+    <div class="panel-head"><h2>By district</h2><div class="head-tools"><div class="seg" role="group" aria-label="Rows to show" data-lim="tDistrict"><button type="button" data-n="10" class="on">Top 10</button><button type="button" data-n="0">All</button></div><input class="panel-search" id="sDistrict" type="search" placeholder="Search district, region or state" aria-label="Search by district table"></div></div>
+    <div class="tbl-wrap"><table id="tDistrict"></table></div>
+  </section>
+
+  <section class="panel" id="pSales">
+    <div class="panel-head"><h2>By salesperson</h2><div class="head-tools"><div class="seg" role="group" aria-label="Rows to show" data-lim="tSales"><button type="button" data-n="10" class="on">Top 10</button><button type="button" data-n="0">All</button></div><input class="panel-search" id="sSales" type="search" placeholder="Search salesperson" aria-label="Search by salesperson table"></div></div>
+    <div class="tbl-wrap"><table id="tSales"></table></div>
+  </section>
+
+  <section class="panel" id="pDist">
+    <div class="panel-head"><h2>Distributors</h2><div class="head-tools"><div class="seg" role="group" aria-label="Rows to show" data-lim="tDist"><button type="button" data-n="10" class="on">Top 10</button><button type="button" data-n="0">All</button></div><input class="panel-search" id="search" type="search" placeholder="Search distributor" aria-label="Search distributor"></div></div>
+    <div class="tbl-wrap"><table id="tDist"></table></div>
+  </section>
+  </div>
+
+  <div class="view" id="detail" hidden style="flex-direction:column;gap:18px">
+    <a class="back" href="#">&larr; All distributors</a>
+    <section class="filters" aria-label="Period"><div class="field rel"><label>Period</label><button type="button" class="range-btn" data-range-btn aria-haspopup="dialog" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="range-text">Choose dates</span><span class="caret">&#9662;</span></button></div></section>
+    <section class="dhead" id="dHead"></section>
+    <section class="kpis" id="dKpis" aria-label="Distributor summary"></section>
+    <section class="panel" id="dMtd"></section>
+    <div class="grid2">
+      <section class="panel"><h2>Stock in hand over time</h2><div class="chart-box"><canvas id="cStock" aria-label="Total stock CBox by report date"></canvas></div><div class="empty" id="cStockEmpty" hidden>No stock reports for this distributor yet.</div></section>
+      <section class="panel"><h2>Visits over time</h2><div class="chart-box"><canvas id="cVisit" aria-label="Visits per week"></canvas></div><div class="empty" id="cVisitEmpty" hidden>No visits logged for this distributor yet.</div></section>
+    </div>
+    <section class="panel" id="dSubs" hidden>
+      <h2>Primary billing and sub stockist stock</h2>
+      <div class="chart-box tall"><canvas id="cSuper" aria-label="Super stockist primary billing and sub stockist stock by date"></canvas></div>
+      <div class="empty" id="cSuperEmpty" hidden>No primary billing or sub stockist stock reports yet.</div>
+      <h2 style="font-size:16px">Sub stockists</h2>
+      <div class="tbl-wrap"><table id="dSubT"></table></div>
+    </section>
+    <section class="panel"><h2>Item-wise stock over time</h2><div class="chart-box tall"><canvas id="cItems" aria-label="Item-wise stock CBox by report date"></canvas></div><div class="empty" id="cItemsEmpty" hidden>No stock reports for this distributor yet.</div></section>
+    <section class="panel"><h2>Item-wise stock by date</h2><div class="tbl-wrap"><table id="dItems"></table></div></section>
+    <div class="grid2">
+      <section class="panel"><h2>Primary billing</h2><div class="tbl-wrap"><table id="dBill"></table></div></section>
+      <section class="panel"><h2>Visit log</h2><div class="tbl-wrap"><table id="dVisit"></table></div></section>
+    </div>
+  </div>
+
+  <div class="view" id="group" hidden style="flex-direction:column;gap:18px"></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+"use strict";
+const SHEET_ID="1N4lDmdDFRe-Fz4zCY_AbFSZugd3JkUMEJLJfIfAqCHY";
+/* Data comes through the portal server (api/distribution.js), which calls the Apps Script web app.
+   The Apps Script URL is set there (or in the DISTRIBUTION_API_URL setting in Vercel), not in this page. */
+const API_URL="/api/distribution";
+const SERVER="Google Sheets", TOOL="get_values";
+const RANGES={dist:"Distributor_View!A1:F",stock:"Stock_Report!A1:AA",bill:"Primary_Billing!A1:D",visit:"Visit_Log!A1:G",map:"Region_Map!A1:C"};
+
+/* No data is stored in this page: everything comes from the Google Sheet. */
+const SNAP={dist:[],stock:[],bill:[],visit:[],map:[]};
+
+const MON={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function parseDate(v){
+  if(v==null||v==="")return null;
+  if(typeof v==="number"){const d=new Date(Date.UTC(1899,11,30)+v*864e5);return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());}
+  const s=String(v).trim();let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return new Date(+m[1],+m[2]-1,+m[3]);
+  if((m=s.match(/^(\d{1,2})[-\s/]([A-Za-z]{3})[A-Za-z]*[-\s/,]+(\d{2,4})$/))){const mo=MON[m[2].toLowerCase()];if(mo==null)return null;let y=+m[3];if(y<100)y+=2000;return new Date(y,mo,+m[1]);}
+  if((m=s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/))){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]);}
+  return null;
+}
+function num(v){if(v==null||v==="")return 0;if(typeof v==="number")return v;const n=parseFloat(String(v).replace(/[^0-9.\-]/g,""));return isNaN(n)?0:n;}
+function txt(v){return v==null?"":String(v).trim();}
+function key(s){return txt(s).toLowerCase().replace(/\s+/g," ");}
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fromYmd(s){return s?parseDate(s):null;}
+const fmtN=new Intl.NumberFormat("en-IN",{maximumFractionDigits:0});
+const fmtD=d=>d?d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"";
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function rupees(n){return "₹"+fmtN.format(Math.round(n));}
+
+/* State and region by district, read from the Region_Map tab (District, Region, State) */
+let GEO={};
+const GEO_ALIAS={"allahabad":"prayagraj","faizabad":"ayodhya","siddharth nagar":"siddharthnagar","siddarthanagar":"siddharthnagar","sant ravidas nagar":"bhadohi","kheri":"lakhimpur kheri","noida":"gautam buddh nagar","kanpur":"kanpur nagar","mahrajganj":"maharajganj","santkabir nagar":"sant kabir nagar","badaun":"budaun"};
+function loadGeo(rows){GEO={};(rows||[]).slice(1).forEach(r=>{const d=key(r[0]);if(d)GEO[d]={region:txt(r[1])||"Not set",state:txt(r[2])||"Not set"};});}
+function geoOf(district){const k=key(district);const g=GEO[k]||GEO[GEO_ALIAS[k]];return g||(k&&k!=="not set"?{state:"Other",region:"Other"}:{state:"Not set",region:"Not set"});}
+
+/* turn raw sheet values into records */
+function headerIndex(head,names){const h=head.map(key);for(const n of names){const i=h.indexOf(key(n));if(i>=0)return i;}return -1;}
+function build(raw){
+  loadGeo(raw.map);
+  const D={dist:[],stock:[],bill:[],visit:[]};
+  const dv=raw.dist||[];
+  const seen=new Set();
+  for(const r of dv.slice(1)){const name=txt(r[0]);if(!name)continue;
+    const base="d-"+key(name).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");let slug=base,i=2;
+    while(seen.has(slug))slug=base+"-"+(i++);seen.add(slug);
+    const district=txt(r[2])||"Not set";const g=geoOf(district);
+    D.dist.push({name,k:key(name),slug,type:txt(r[1]),district,state:g.state,region:g.region,super:txt(r[3]),sales:txt(r[4]),status:txt(r[5])||"Active"});}
+  const st=raw.stock||[];
+  if(st.length){const h=st[0];
+    const iD=headerIndex(h,["Stock Date"]),iN=headerIndex(h,["Distributor"]),iC=headerIndex(h,["Qty( StdUnit )","Qty(StdUnit)"]),iV=headerIndex(h,["Stock Value"]),iP=headerIndex(h,["Product"]);
+    const a=iD<0?0:iD,b=iN<0?16:iN,c=iC<0?25:iC,v=iV<0?26:iV,p=iP<0?22:iP;
+    for(const r of st.slice(1)){const d=parseDate(r[a]);const n=txt(r[b]);if(!d||!n)continue;D.stock.push({d,k:key(n),prod:txt(r[p])||"Unknown item",cbox:num(r[c]),val:num(r[v])});}
+  }
+  for(const r of (raw.bill||[]).slice(1)){const d=parseDate(r[0]);const n=txt(r[1]);if(!d||!n)continue;D.bill.push({d,k:key(n),cbox:num(r[2]),amt:num(r[3])});}
+  for(const r of (raw.visit||[]).slice(1)){const d=parseDate(r[0]);const n=txt(r[1]);if(!d||!n)continue;D.visit.push({d,k:key(n),sales:txt(r[2]),purpose:key(r[3]),outlets:num(r[4]),cbox:num(r[5]),stock:key(r[6])==="true"});}
+  return D;
+}
+
+/* state */
+const raw={dist:SNAP.dist,stock:SNAP.stock,bill:SNAP.bill,visit:SNAP.visit,map:SNAP.map};
+let data=build(raw);
+const live={};      // which ranges have arrived live
+const errs={};      // per range error code
+let storedAt=null;
+const sortState={tDist:{col:"cbox",dir:-1},tDistrict:{col:"cbox",dir:-1},tSales:{col:"assigned",dir:-1},tRegion:{col:"region",dir:1}};
+const LIM={stock:10,visit:10,tDistrict:10,tSales:10,tDist:10};
+
+/* filters */
+const $=id=>document.getElementById(id);
+const today=new Date();today.setHours(0,0,0,0);
+function setRange(q){
+  const t=new Date(today);let f;
+  if(q==="week"){f=new Date(t);f.setDate(t.getDate()-((t.getDay()+6)%7));}
+  else if(q==="month"){f=new Date(t.getFullYear(),t.getMonth(),1);}
+  else if(q==="lastmonth"){f=new Date(t.getFullYear(),t.getMonth()-1,1);t.setTime(new Date(t.getFullYear(),t.getMonth(),0).getTime());}
+  else {f=new Date(t);f.setDate(t.getDate()-29);}
+  $("fFrom").value=ymd(f);$("fTo").value=ymd(t);
+  render();
+}
+try{const saved=JSON.parse(localStorage.getItem("tk-dash-filters")||"null");if(saved){$("fFrom").value=saved.f||"";$("fTo").value=saved.t||"";}}catch(e){}
+let hadSaved=false;try{hadSaved=!!localStorage.getItem("tk-dash-filters");}catch(e){}
+if(!hadSaved&&!$("fFrom").value){$("fFrom").value=ymd(new Date(today.getFullYear(),today.getMonth(),1));$("fTo").value=ymd(today);}
+
+/* filter boxes: a picked option matches exactly; typed text matches any value containing it */
+const like=(val,q)=>!q||key(val).includes(q);
+const OPTS={fState:[],fRegion:[],fDistrict:[],fType:["Super Stockist","Stockist","Sub Stockist"],fSales:[]};
+function fmatch(id,val){const q=key($(id).value);if(!q)return true;return OPTS[id].some(o=>key(o)===q)?key(val)===q:key(val).includes(q);}
+
+/* compute */
+function compute(){
+  const from=fromYmd($("fFrom").value)||new Date(1900,0,1);
+  const to=fromYmd($("fTo").value)||today;
+  const fs=key($("fSales").value);
+  const inRange=d=>d>=from&&d<=to;
+  const distAll=data.dist;
+  const dists=distAll.filter(x=>fmatch("fDistrict",x.district)&&fmatch("fSales",x.sales)&&fmatch("fState",x.state)&&fmatch("fRegion",x.region)&&fmatch("fType",x.type||"Stockist"));
+  const byK=new Map(dists.map(x=>[x.k,x]));
+  // latest stock per distributor on or before To
+  const latest=new Map();
+  for(const s of data.stock){if(s.d>to||!byK.has(s.k))continue;const L=latest.get(s.k);if(!L||s.d>L.d)latest.set(s.k,{d:s.d,cbox:0,val:0});}
+  for(const s of data.stock){const L=latest.get(s.k);if(L&&s.d.getTime()===L.d.getTime()){L.cbox+=s.cbox;L.val+=s.val;}}
+  const rows=dists.map(x=>({x,stock:latest.get(x.k)||null,pc:0,pa:0,v:0,r:0,sold:0,outlets:0,last:null}));
+  const R=new Map(rows.map(o=>[o.x.k,o]));
+  for(const b of data.bill){const o=R.get(b.k);if(o&&inRange(b.d)){o.pc+=b.cbox;o.pa+=b.amt;}}
+  const salesAgg=new Map();
+  for(const v of data.visit){
+    const o=R.get(v.k);if(!o)continue;
+    if(v.d<=to&&(!o.last||v.d>o.last))o.last=v.d;
+    if(!inRange(v.d))continue;
+    if(v.purpose==="retailing"){o.r++;o.sold+=v.cbox;}else o.v++;
+    o.outlets+=v.outlets;
+    const sp=v.sales||o.x.sales||"Not set";
+    if(!fmatch("fSales",sp))continue;
+    const a=salesAgg.get(sp)||{sales:sp,assigned:0,v:0,r:0,sold:0,outlets:0};
+    if(v.purpose==="retailing"){a.r++;a.sold+=v.cbox;}else a.v++;a.outlets+=v.outlets;salesAgg.set(sp,a);
+  }
+  for(const x of dists){const sp=x.sales||"Not set";const a=salesAgg.get(sp)||{sales:sp,assigned:0,v:0,r:0,sold:0,outlets:0};a.assigned++;salesAgg.set(sp,a);}
+  const byDist=new Map();
+  for(const o of rows){const d=o.x.district;const a=byDist.get(d)||{district:d,state:o.x.state,region:o.x.region,ss:0,st:0,sub:0,total:0,cbox:0,val:0,pc:0,pa:0,v:0,r:0,sold:0};
+    const t=key(o.x.type);if(t==="super stockist")a.ss++;else if(t==="sub stockist")a.sub++;else a.st++;a.total++;
+    if(o.stock){a.cbox+=o.stock.cbox;a.val+=o.stock.val;}a.pc+=o.pc;a.pa+=o.pa;a.v+=o.v;a.r+=o.r;a.sold+=o.sold;byDist.set(d,a);}
+  return {from,to,rows,districts:[...byDist.values()],sales:[...salesAgg.values()]};
+}
+
+/* the chosen period, shared by the homepage and every page */
+const PERIOD_BTN='<section class="filters" aria-label="Period"><div class="field rel"><label>Period</label><button type="button" class="range-btn" data-range-btn aria-haspopup="dialog" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="range-text">Choose dates</span><span class="caret">&#9662;</span></button></div></section>';
+function period(){const f=fromYmd($("fFrom").value),t=fromYmd($("fTo").value);const from=f||new Date(1900,0,1),to=t||today;
+  return {from,to,all:!f&&!t,in:d=>d>=from&&d<=to,label:!f&&!t?"all time":(f?fmtD(f):"start")+" to "+(t?fmtD(t):"today")};}
+/* render */
+function sum(arr,f){return arr.reduce((s,x)=>s+f(x),0);}
+function kpi(lbl,val,sub,cls){return '<div class="kpi '+(cls||"")+'"><span class="lbl">'+lbl+'</span><span class="val">'+val+'</span>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</div>';}
+function bars(el,items,keys,fmt){
+  if(!items.length){el.innerHTML='<div class="empty">No distributors match these filters.</div>';return;}
+  const max=Math.max(1,...items.map(i=>keys.reduce((s,k)=>s+i[k],0)));
+  el.innerHTML=items.map(i=>{const tot=keys.reduce((s,k)=>s+i[k],0);
+    return '<div class="bar-row"><span class="name" title="'+esc(i.district)+'">'+esc(i.district)+'</span><span class="bar-track">'+
+      keys.map((k,j)=>'<span class="bar-fill'+(j?" b2":"")+'" style="width:'+(i[k]/max*100).toFixed(2)+'%" title="'+fmt(i[k])+'"></span>').join("")+
+      '</span><span class="num">'+fmt(tot)+'</span></div>';}).join("");
+}
+function sortRows(id,rows,getters){
+  const s=sortState[id];const g=getters[s.col];if(!g)return rows;
+  return rows.slice().sort((a,b)=>{const x=g(a),y=g(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (x>y?1:x<y?-1:0)*s.dir;});
+}
+function table(id,cols,rows,foot){
+  const el=$(id);const s=sortState[id];
+  const getters={};cols.forEach(c=>getters[c.k]=c.sort||(r=>r[c.k]));
+  const all=sortRows(id,rows,getters);const lim=LIM[id]||0;const data=lim?all.slice(0,lim):all;
+  if(foot&&lim&&all.length>lim)foot=["Total (all "+all.length+")"].concat(foot.slice(1));
+  el.innerHTML='<thead><tr>'+cols.map(c=>'<th class="'+(c.num?"num":"")+'" data-k="'+c.k+'" scope="col" tabindex="0">'+c.h+(s.col===c.k?(s.dir>0?" ▲":" ▼"):"")+'</th>').join("")+'</tr></thead>'+
+    '<tbody>'+(data.length?data.map(r=>'<tr>'+cols.map(c=>'<td class="'+(c.num?"num":"")+'">'+c.f(r)+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+cols.length+'" class="dim">Nothing to show for these filters.</td></tr>')+'</tbody>'+
+    (foot&&data.length?'<tfoot><tr>'+foot.map((f,i)=>'<td class="'+(cols[i].num?"num":"")+'">'+f+'</td>').join("")+'</tr></tfoot>':"");
+  el.querySelectorAll("th").forEach(th=>{const go=()=>{const k=th.dataset.k;if(s.col===k)s.dir*=-1;else{s.col=k;s.dir=cols.find(c=>c.k===k).num?-1:1;}render();};th.onclick=go;th.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}};});
+}
+function typePill(t){const k=key(t);const c=k==="super stockist"?"ss":k==="sub stockist"?"sub":"st";return '<span class="type '+c+'">'+esc(t||"Stockist")+'</span>';}
+
+function render(){
+  rangeText();
+  try{localStorage.setItem("tk-dash-filters",JSON.stringify({f:$("fFrom").value,t:$("fTo").value}));}catch(e){}
+  const districts=[...new Set(data.dist.map(x=>x.district))].sort();
+  const sales=[...new Set(data.dist.map(x=>x.sales).concat(data.visit.map(v=>v.sales)).filter(Boolean))].sort();
+  OPTS.fDistrict=districts;OPTS.fSales=sales;
+  OPTS.fState=[...new Set(data.dist.map(x=>x.state))].sort();OPTS.fRegion=[...new Set(data.dist.map(x=>x.region))].sort();
+  const C=compute();
+  const n=(f)=>fmtN.format(sum(C.districts,f));
+  const days=Math.round((C.to-C.from)/864e5)+1;
+  const totalTrips=sum(C.districts,d=>d.v+d.r);
+  const reported=C.rows.filter(o=>o.stock).length;
+  $("kpis").innerHTML=
+    kpi("Super stockists",n(d=>d.ss),"","network")+
+    kpi("Stockists",n(d=>d.st),"","network")+
+    kpi("Sub stockists",n(d=>d.sub),"","network")+
+    kpi("Stock in hand",n(d=>d.cbox),"CBox, "+reported+" of "+C.rows.length+" reported")+
+    kpi("Primary supplied",n(d=>d.pc),"CBox, "+rupees(sum(C.districts,d=>d.pa)))+
+    kpi("Non-retailing visits",n(d=>d.v),$("fFrom").value?days+" day period":"all time","field")+
+    kpi("Retailing visits",n(d=>d.r),totalTrips+" trips in all","field")+
+    kpi("CBox sold retailing",n(d=>d.sold),"","field");
+
+  {const ks=new Set(C.rows.map(o=>o.x.k));mtdPanel("oMtd",{keys:ks,bills:data.bill.filter(b=>ks.has(b.k)),visits:data.visit.filter(v=>ks.has(v.k))});}
+  const byStock=C.districts.slice().sort((a,b)=>b.cbox-a.cbox);
+  const qS=key($("sStock").value),qV=key($("sVisit").value),qD=key($("sDistrict").value),qP=key($("sSales").value);
+  const lim=(a,n)=>n?a.slice(0,n):a;
+  bars($("stockBars"),lim(byStock.filter(r=>like(r.district,qS)),LIM.stock),["cbox"],v=>fmtN.format(v));
+  const byVisit=C.districts.slice().sort((a,b)=>(b.v+b.r)-(a.v+a.r));
+  bars($("visitBars"),lim(byVisit.filter(r=>like(r.district,qV)),LIM.visit),["v","r"],v=>fmtN.format(v));
+
+  const nc=v=>fmtN.format(v);
+  const RG=new Map();
+  for(const d of C.districts){const a=RG.get(d.region)||{region:d.region,state:d.state,nd:0,ss:0,st:0,sub:0,total:0,cbox:0,val:0,pc:0,pa:0,v:0,r:0,sold:0};
+    a.nd++;for(const k of ["ss","st","sub","total","cbox","val","pc","pa","v","r","sold"])a[k]+=d[k];RG.set(d.region,a);}
+  const RR=[...RG.values()];const rm=f=>fmtN.format(sum(RR,f));
+  table("tRegion",[
+    {k:"region",h:"Region",f:r=>r.region==="Not set"||r.region==="Other"?esc(r.region):'<a class="dlink" href="#'+gslug("region",r.region)+'">'+esc(r.region)+'</a>'},
+    {k:"state",h:"State",f:r=>esc(r.state)},
+    {k:"nd",h:"Districts",num:1,f:r=>nc(r.nd)},
+    {k:"ss",h:"Super",num:1,f:r=>nc(r.ss)},{k:"st",h:"Stockists",num:1,f:r=>nc(r.st)},{k:"sub",h:"Sub",num:1,f:r=>nc(r.sub)},
+    {k:"total",h:"Total",num:1,f:r=>nc(r.total)},
+    {k:"cbox",h:"Stock CBox",num:1,f:r=>nc(r.cbox)},{k:"val",h:"Stock value",num:1,f:r=>rupees(r.val)},
+    {k:"pc",h:"Primary CBox",num:1,f:r=>nc(r.pc)},{k:"pa",h:"Primary amount",num:1,f:r=>rupees(r.pa)},
+    {k:"v",h:"Non-retailing visits",num:1,f:r=>nc(r.v)},{k:"r",h:"Retailing",num:1,f:r=>nc(r.r)},{k:"sold",h:"CBox sold",num:1,f:r=>nc(r.sold)}
+  ],RR,["Total","",rm(r=>r.nd),rm(r=>r.ss),rm(r=>r.st),rm(r=>r.sub),rm(r=>r.total),rm(r=>r.cbox),rupees(sum(RR,r=>r.val)),rm(r=>r.pc),rupees(sum(RR,r=>r.pa)),rm(r=>r.v),rm(r=>r.r),rm(r=>r.sold)]);
+  const DT=C.districts.filter(r=>like(r.district,qD)||like(r.region,qD)||like(r.state,qD));
+  const m=(f)=>fmtN.format(sum(DT,f));
+  table("tDistrict",[
+    {k:"district",h:"District",f:r=>'<a class="dlink" href="#'+gslug("district",r.district)+'">'+esc(r.district)+'</a>'},
+    {k:"region",h:"Region",f:r=>'<span class="region">'+esc(r.region)+'</span>'},
+    {k:"state",h:"State",f:r=>esc(r.state)},
+    {k:"ss",h:"Super",num:1,f:r=>nc(r.ss)},{k:"st",h:"Stockists",num:1,f:r=>nc(r.st)},{k:"sub",h:"Sub",num:1,f:r=>nc(r.sub)},
+    {k:"total",h:"Total",num:1,f:r=>nc(r.total)},
+    {k:"cbox",h:"Stock CBox",num:1,f:r=>nc(r.cbox)},{k:"val",h:"Stock value",num:1,f:r=>rupees(r.val)},
+    {k:"pc",h:"Primary CBox",num:1,f:r=>nc(r.pc)},{k:"pa",h:"Primary amount",num:1,f:r=>rupees(r.pa)},
+    {k:"v",h:"Non-retailing visits",num:1,f:r=>nc(r.v)},{k:"r",h:"Retailing",num:1,f:r=>nc(r.r)},{k:"sold",h:"CBox sold",num:1,f:r=>nc(r.sold)}
+  ],DT,["Total","","",m(d=>d.ss),m(d=>d.st),m(d=>d.sub),m(d=>d.total),m(d=>d.cbox),rupees(sum(DT,d=>d.val)),m(d=>d.pc),rupees(sum(DT,d=>d.pa)),m(d=>d.v),m(d=>d.r),m(d=>d.sold)]);
+
+  table("tSales",[
+    {k:"sales",h:"Salesperson",f:r=>r.sales==="Not set"?esc(r.sales):'<a class="dlink" href="#'+gslug("sales",r.sales)+'">'+esc(r.sales)+'</a>'},
+    {k:"assigned",h:"Distributors",num:1,f:r=>nc(r.assigned)},
+    {k:"v",h:"Non-retailing visits",num:1,f:r=>nc(r.v)},{k:"r",h:"Retailing",num:1,f:r=>nc(r.r)},
+    {k:"t",h:"Total trips",num:1,sort:r=>r.v+r.r,f:r=>nc(r.v+r.r)},
+    {k:"sold",h:"CBox sold",num:1,f:r=>nc(r.sold)},{k:"outlets",h:"Outlets covered",num:1,f:r=>nc(r.outlets)}
+  ],C.sales.filter(r=>like(r.sales,qP)));
+
+  const q=key($("search").value);
+  const drows=C.rows.filter(o=>!q||o.x.k.includes(q));
+  table("tDist",[
+    {k:"name",h:"Distributor",sort:o=>o.x.k,f:o=>'<a class="dlink" href="#'+o.x.slug+'">'+esc(o.x.name)+'</a>'+(o.x.super?'<div class="dim" style="font-size:12px">via '+esc(o.x.super)+'</div>':'')},
+    {k:"type",h:"Type",sort:o=>o.x.type,f:o=>typePill(o.x.type)},
+    {k:"district",h:"District",sort:o=>o.x.district+" "+o.x.k,f:o=>'<a class="dlink" href="#'+gslug("district",o.x.district)+'">'+esc(o.x.district)+'</a>'},
+    {k:"sales",h:"Salesperson",sort:o=>o.x.sales,f:o=>o.x.sales?'<a class="dlink" href="#'+gslug("sales",o.x.sales)+'">'+esc(o.x.sales)+'</a>':""},
+    {k:"cbox",h:"Stock CBox",num:1,sort:o=>o.stock?o.stock.cbox:null,f:o=>o.stock?nc(o.stock.cbox):'<span class="flag bad">No report</span>'},
+    {k:"sdate",h:"Stock date",sort:o=>o.stock?o.stock.d.getTime():null,f:o=>o.stock?fmtD(o.stock.d):""},
+    {k:"pc",h:"Primary CBox",num:1,sort:o=>o.pc,f:o=>nc(o.pc)},
+    {k:"v",h:"Non-retailing visits",num:1,sort:o=>o.v,f:o=>nc(o.v)},
+    {k:"r",h:"Retailing",num:1,sort:o=>o.r,f:o=>nc(o.r)},
+    {k:"sold",h:"CBox sold",num:1,sort:o=>o.sold,f:o=>nc(o.sold)},
+    {k:"last",h:"Last visit",sort:o=>o.last?o.last.getTime():null,f:o=>{if(!o.last)return '<span class="flag bad">Not visited</span>';const ago=Math.round((C.to-o.last)/864e5);return fmtD(o.last)+' <span class="flag '+(ago>7?"warn":"ok")+'">'+ago+'d</span>';}}
+  ],drows);
+}
+
+/* wiring */
+/* date range calendar */
+const cal={view:null,s:null,e:null,hover:null};
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function rangeLabel(){const f=fromYmd($("fFrom").value),t=fromYmd($("fTo").value);return !f&&!t?"All time":(f?fmtD(f):"Start")+"  –  "+(t?fmtD(t):"Today");}
+function rangeText(){const s=rangeLabel();$("fRangeText").textContent=s;document.querySelectorAll(".range-text").forEach(e=>e.textContent=s);}
+function monthHtml(y,m,first,last){
+  const start=new Date(y,m,1),lead=(start.getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+  const s=cal.s?cal.s.getTime():null,e=(cal.e||(!cal.e&&cal.s&&cal.hover&&cal.hover>cal.s?cal.hover:null));const et=e?e.getTime():null;
+  let html='<div><div class="cal-head"><button type="button" class="cal-nav'+(first?'':' ghost')+'" data-nav="-1" aria-label="Previous month">&#8249;</button><span>'+MONTHS[m]+' '+y+'</span><button type="button" class="cal-nav'+(last?'':' ghost')+'" data-nav="1" aria-label="Next month">&#8250;</button></div><div class="cal-grid">';
+  ["Mo","Tu","We","Th","Fr","Sa","Su"].forEach(d=>html+='<span class="cal-dow">'+d+'</span>');
+  for(let i=0;i<lead;i++)html+='<span></span>';
+  for(let d=1;d<=days;d++){const dt=new Date(y,m,d),t=dt.getTime();const c=["cal-d"];
+    if(s!=null&&t===s)c.push("start");if(et!=null&&t===et)c.push("end");if(s!=null&&et!=null&&t>s&&t<et)c.push("in");
+    if(t===today.getTime())c.push("today");if(t>today.getTime())c.push("after");
+    html+='<button type="button" class="'+c.join(" ")+'" data-d="'+ymd(dt)+'" aria-label="'+fmtD(dt)+'">'+d+'</button>';}
+  return html+'</div></div>';
+}
+function drawCal(){
+  const v=cal.view,v2=new Date(v.getFullYear(),v.getMonth()+1,1);
+  const hint=!cal.s?"Click a start date":!cal.e?"Now click an end date":fmtD(cal.s)+" to "+fmtD(cal.e)+" ("+(Math.round((cal.e-cal.s)/864e5)+1)+" days)";
+  $("calPop").innerHTML='<div class="cal-months">'+monthHtml(v.getFullYear(),v.getMonth(),true,false).replace('cal-nav ghost" data-nav="1"','cal-nav cal-next-small" data-nav="1"')+monthHtml(v2.getFullYear(),v2.getMonth(),false,true)+'</div>'+
+    '<div class="cal-foot"><span class="cal-hint">'+hint+'</span><span class="cal-btns"><button type="button" class="btn" data-act="all">All time</button><button type="button" class="btn" data-act="cancel">Cancel</button><button type="button" class="btn solid" data-act="apply"'+(cal.s?'':' disabled')+'>Apply</button></span></div>';
+}
+const calHome=$("calPop").parentNode;let calBtn=null;
+function openCal(btn){calBtn=btn||$("fRangeBtn");calBtn.closest(".field.rel").appendChild($("calPop"));
+  cal.s=fromYmd($("fFrom").value);cal.e=fromYmd($("fTo").value);cal.hover=null;const base=cal.e||today;cal.view=new Date(base.getFullYear(),base.getMonth()-1,1);drawCal();$("calPop").hidden=false;calBtn.setAttribute("aria-expanded","true");}
+function closeCal(){const p=$("calPop");p.hidden=true;if(calBtn)calBtn.setAttribute("aria-expanded","false");if(p.parentNode!==calHome)calHome.appendChild(p);}
+document.addEventListener("click",e=>{const b=e.target.closest("#fRangeBtn,[data-range-btn]");if(!b)return;if(!$("calPop").hidden&&calBtn===b)closeCal();else{closeCal();openCal(b);}});
+$("calPop").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.nav){cal.view=new Date(cal.view.getFullYear(),cal.view.getMonth()+(+b.dataset.nav),1);drawCal();return;}
+  if(b.dataset.d){const d=fromYmd(b.dataset.d);
+    if(!cal.s||cal.e){cal.s=d;cal.e=null;}else if(d<cal.s){cal.s=d;}else{cal.e=d;}
+    drawCal();return;}
+  if(b.dataset.act==="cancel"){closeCal();return;}
+  if(b.dataset.act==="all"){$("fFrom").value="";$("fTo").value="";closeCal();render();return;}
+  if(b.dataset.act==="apply"&&cal.s){$("fFrom").value=ymd(cal.s);$("fTo").value=ymd(cal.e||cal.s);closeCal();
+    render();}
+});
+$("calPop").addEventListener("mouseover",e=>{const b=e.target.closest("[data-d]");if(!b||!cal.s||cal.e)return;const d=fromYmd(b.dataset.d);if(!cal.hover||cal.hover.getTime()!==d.getTime()){cal.hover=d;drawCal();}});
+document.addEventListener("mousedown",e=>{if(!$("calPop").hidden&&!e.target.closest(".field.rel"))closeCal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("calPop").hidden){const b=calBtn;closeCal();if(b)b.focus();}});
+/* filter combo boxes: type to search, or open the list with the arrow */
+function setupCombo(id,allLabel){
+  const inp=$(id),box=inp.parentNode,list=$(id+"List"),btn=box.querySelector(".combo-btn"),clr=box.querySelector(".combo-clear");
+  let act=-1,items=[],showAll=false;
+  const hl=(s,q)=>{if(!q)return esc(s);const i=s.toLowerCase().indexOf(q);return i<0?esc(s):esc(s.slice(0,i))+"<mark>"+esc(s.slice(i,i+q.length))+"</mark>"+esc(s.slice(i+q.length));};
+  function draw(){
+    const q=showAll?"":inp.value.trim().toLowerCase();
+    items=OPTS[id].filter(o=>!q||o.toLowerCase().includes(q));
+    const cur=key(inp.value);
+    list.innerHTML='<li class="all" data-v="" role="option">'+allLabel+'</li>'+(items.length?items.map((o,i)=>'<li role="option" data-v="'+esc(o)+'" class="'+(i===act?"act ":"")+(key(o)===cur?"sel":"")+'">'+hl(o,q)+'</li>').join(""):'<li class="none">No match</li>');
+  }
+  function open(all){showAll=!!all;act=-1;draw();list.hidden=false;inp.setAttribute("aria-expanded","true");}
+  function close(){list.hidden=true;inp.setAttribute("aria-expanded","false");}
+  function pick(v){inp.value=v;clr.hidden=!v;close();render();}
+  inp.addEventListener("focus",()=>open(true));
+  inp.addEventListener("input",()=>{clr.hidden=!inp.value;open(false);render();});
+  inp.addEventListener("keydown",e=>{
+    if(list.hidden&&(e.key==="ArrowDown")){open(true);e.preventDefault();return;}
+    if(e.key==="ArrowDown"){act=Math.min(act+1,items.length-1);draw();e.preventDefault();}
+    else if(e.key==="ArrowUp"){act=Math.max(act-1,-1);draw();e.preventDefault();}
+    else if(e.key==="Enter"){if(act>=0&&items[act])pick(items[act]);else close();e.preventDefault();}
+    else if(e.key==="Escape"){close();}
+  });
+  btn.addEventListener("mousedown",e=>{e.preventDefault();if(list.hidden){inp.focus();open(true);}else close();});
+  clr.addEventListener("mousedown",e=>{e.preventDefault();pick("");inp.focus();});
+  list.addEventListener("mousedown",e=>{const li=e.target.closest("li[data-v]");if(!li)return;e.preventDefault();pick(li.dataset.v);});
+  inp.addEventListener("blur",()=>setTimeout(close,120));
+}
+setupCombo("fState","All states");setupCombo("fRegion","All regions");setupCombo("fDistrict","All districts");setupCombo("fType","All types");setupCombo("fSales","All salespeople");
+["sStock","sVisit","sDistrict","sSales"].forEach(id=>$(id).addEventListener("input",render));
+document.querySelectorAll(".seg").forEach(seg=>seg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  seg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));LIM[seg.dataset.lim]=+b.dataset.n;render();}));
+$("search").addEventListener("input",render);
+/* ---------- distributor detail view ---------- */
+const charts={};
+const PALETTE=["#BF0006","#C9973F","#302E2E","#2E7D4F","#1F5FA8","#8E44AD","#E07B00","#00897B","#6D4C41","#D81B60","#5C6BC0","#7CB342","#F4511E","#546E7A","#AD1457","#00ACC1","#9E9D24","#8D6E63"];
+function mkChart(id,cfg){if(charts[id])charts[id].destroy();if(!window.Chart)return;charts[id]=new Chart($(id),cfg);}
+function baseOpts(yTitle,extra){
+  return Object.assign({responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+    plugins:{legend:{labels:{color:"#302E2E",boxWidth:12,font:{family:"Work Sans",size:12}}},tooltip:{titleFont:{family:"Work Sans"},bodyFont:{family:"Work Sans"}}},
+    scales:{x:{grid:{color:"#F2EAEA"},ticks:{color:"#6F6767",font:{family:"Work Sans"}}},y:{beginAtZero:true,grid:{color:"#F2EAEA"},ticks:{color:"#6F6767",font:{family:"Work Sans"}},title:{display:true,text:yTitle,color:"#6F6767",font:{family:"Work Sans"}}}}},extra||{});
+}
+const shortD=d=>d.toLocaleDateString("en-GB",{day:"2-digit",month:"short"});
+function info(label,val){return '<div><dt>'+label+'</dt><dd>'+val+'</dd></div>';}
+function simpleTable(id,cols,rows,empty){
+  $(id).innerHTML='<thead><tr>'+cols.map(c=>'<th class="'+(c.num?"num":"")+'" style="cursor:default">'+c.h+'</th>').join("")+'</tr></thead><tbody>'+
+    (rows.length?rows.map(r=>'<tr>'+cols.map(c=>'<td class="'+(c.num?"num":"")+'">'+c.f(r)+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+cols.length+'" class="dim">'+empty+'</td></tr>')+'</tbody>';
+}
+function renderDetail(x){
+  const nc=v=>fmtN.format(v);
+  const P=period();
+  const stockAll=data.stock.filter(s=>s.k===x.k&&s.d<=P.to);
+  const stock=stockAll.filter(s=>s.d>=P.from);
+  const billsAll=data.bill.filter(b=>b.k===x.k).sort((a,b)=>b.d-a.d);
+  const visitsAll=data.visit.filter(v=>v.k===x.k).sort((a,b)=>b.d-a.d);
+  const bills=billsAll.filter(b=>P.in(b.d)),visits=visitsAll.filter(v=>P.in(v.d));
+  const ltT=stockAll.length?Math.max(...stockAll.map(s=>s.d.getTime())):null;
+  const ltC=ltT?stockAll.filter(s=>s.d.getTime()===ltT).reduce((a,s)=>a+s.cbox,0):0;
+  const subs=data.dist.filter(d=>key(d.super)===x.k);
+  const sup=x.super?data.dist.find(d=>d.k===key(x.super)):null;
+  // stock by date
+  const dates=[...new Set(stock.map(s=>s.d.getTime()))].sort((a,b)=>a-b);
+  const totC=dates.map(t=>stock.filter(s=>s.d.getTime()===t).reduce((a,s)=>a+s.cbox,0));
+  const totV=dates.map(t=>stock.filter(s=>s.d.getTime()===t).reduce((a,s)=>a+s.val,0));
+  const prods=[...new Set(stock.map(s=>s.prod))].sort();
+  const pm=new Map();for(const s of stock){const k2=s.prod+"|"+s.d.getTime();pm.set(k2,(pm.get(k2)||0)+s.cbox);}
+  const lastT=dates.length?dates[dates.length-1]:null;
+  const lastC=dates.length?totC[totC.length-1]:0, lastV=dates.length?totV[totV.length-1]:0;
+  const retail=visits.filter(v=>v.purpose==="retailing");
+  const lv=visitsAll.find(v=>v.d<=P.to);const lastVisit=lv?lv.d:null;
+  const ago=lastVisit?Math.round((P.to-lastVisit)/864e5):null;
+
+  $("dHead").innerHTML='<h2>'+esc(x.name)+'</h2><div class="dmeta">'+typePill(x.type)+'<span class="chip">'+esc(x.district)+'</span><span class="flag '+(key(x.status)==="active"?"ok":"warn")+'">'+esc(x.status)+'</span></div>'+
+    '<dl class="info">'+
+      info("Type",esc(x.type||"Stockist"))+info("District",esc(x.district))+info("Region",esc(x.region))+info("State",esc(x.state))+
+      info("Supplied by",x.super?(sup?'<a class="dlink" href="#'+sup.slug+'">'+esc(x.super)+'</a>':esc(x.super)):"Factory (direct)")+
+      info("Salesperson",esc(x.sales||"Not set"))+info("Status",esc(x.status))+
+      (key(x.type)==="super stockist"||subs.length?info("Sub stockists supplied",nc(subs.length)):"")+
+      info("Stock reports in period",dates.length?dates.length+" ("+fmtD(new Date(dates[0]))+" to "+fmtD(new Date(lastT))+")":"None")+
+      info("Items stocked",prods.length?nc(prods.length):"None")+
+    '</dl>';
+
+  $("dKpis").innerHTML=
+    kpi("Stock in hand",ltT?nc(ltC):"No report",ltT?"CBox on "+fmtD(new Date(ltT)):"")+
+    kpi("Primary supplied",nc(bills.reduce((a,b)=>a+b.cbox,0)),"CBox, "+rupees(bills.reduce((a,b)=>a+b.amt,0))+", "+P.label)+
+    kpi("Non-retailing visits",nc(visits.length-retail.length),P.label,"field")+
+    kpi("Retailing visits",nc(retail.length),P.label,"field")+
+    kpi("CBox sold retailing",nc(retail.reduce((a,v)=>a+v.cbox,0)),nc(visits.reduce((a,v)=>a+v.outlets,0))+" outlets covered","field")+
+    kpi("Last visit",lastVisit?fmtD(lastVisit):"Never",lastVisit?ago+" days ago":"","field");
+
+  mtdPanel("dMtd",{keys:new Set([x.k]),bills:billsAll,visits:visitsAll});
+  // charts
+  const labels=dates.map(t=>shortD(new Date(t)));
+  $("cStockEmpty").textContent=P.all?"No stock reports for this distributor yet.":"No stock reports in this period.";$("cItemsEmpty").textContent=$("cStockEmpty").textContent;$("cVisitEmpty").textContent=P.all?"No visits logged for this distributor yet.":"No visits in this period.";
+  $("cStockEmpty").hidden=!!dates.length;$("cStock").parentNode.hidden=!dates.length;
+  $("cItemsEmpty").hidden=!!dates.length;$("cItems").parentNode.hidden=!dates.length;
+  if(dates.length){
+    mkChart("cStock",{type:"line",data:{labels,datasets:[
+      {label:"Stock (CBox)",data:totC,borderColor:"#BF0006",backgroundColor:"rgba(191,0,6,.10)",fill:true,tension:.25,pointRadius:4,pointBackgroundColor:"#BF0006",yAxisID:"y"},
+      {label:"Stock value (Rs)",data:totV,borderColor:"#C9973F",backgroundColor:"#C9973F",borderDash:[5,4],tension:.25,pointRadius:3,yAxisID:"y1"}]},
+      options:baseOpts("CBox",{scales:{x:{grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"}},y:{beginAtZero:true,grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"},title:{display:true,text:"CBox",color:"#6F6767"}},
+        y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},ticks:{color:"#9A7A3F",callback:v=>"₹"+fmtN.format(v)},title:{display:true,text:"Rs",color:"#9A7A3F"}}}})});
+    mkChart("cItems",{type:"line",data:{labels,datasets:prods.map((p,i)=>({label:p,data:dates.map(t=>pm.has(p+"|"+t)?pm.get(p+"|"+t):null),spanGaps:true,borderColor:PALETTE[i%PALETTE.length],backgroundColor:PALETTE[i%PALETTE.length],tension:.2,pointRadius:3}))},
+      options:baseOpts("CBox",{plugins:{legend:{position:"right",labels:{color:"#302E2E",boxWidth:10,font:{family:"Work Sans",size:11}}}}})});
+  }
+  // visits per week
+  const wk=d=>{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));m.setHours(0,0,0,0);return m.getTime();};
+  $("cVisitEmpty").hidden=!!visits.length;$("cVisit").parentNode.hidden=!visits.length;
+  if(visits.length){
+    const first=wk(visits[visits.length-1].d),last=Math.max(wk(visits[0].d),wk(P.to<today?P.to:today));
+    const weeks=[];for(let t=first;t<=last;t+=7*864e5){weeks.push(t);}
+    const wv=weeks.map(t=>visits.filter(v=>wk(v.d)===t&&v.purpose!=="retailing").length);
+    const wr=weeks.map(t=>visits.filter(v=>wk(v.d)===t&&v.purpose==="retailing").length);
+    const ws=weeks.map(t=>visits.filter(v=>wk(v.d)===t&&v.purpose==="retailing").reduce((a,v)=>a+v.cbox,0));
+    mkChart("cVisit",{type:"line",data:{labels:weeks.map(t=>"Wk "+shortD(new Date(t))),datasets:[
+      {label:"Non-retailing visits",data:wv,borderColor:"#BF0006",backgroundColor:"#BF0006",tension:.2,pointRadius:4,yAxisID:"y"},
+      {label:"Retailing visits",data:wr,borderColor:"#C9973F",backgroundColor:"#C9973F",tension:.2,pointRadius:4,yAxisID:"y"},
+      {label:"CBox sold",data:ws,borderColor:"#302E2E",backgroundColor:"#302E2E",borderDash:[5,4],tension:.2,pointRadius:3,yAxisID:"y1"}]},
+      options:baseOpts("Trips",{scales:{x:{grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"}},y:{beginAtZero:true,ticks:{precision:0,color:"#6F6767"},grid:{color:"#F2EAEA"},title:{display:true,text:"Trips",color:"#6F6767"}},
+        y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},ticks:{color:"#6F6767"},title:{display:true,text:"CBox sold",color:"#6F6767"}}}})});
+  }
+  // super stockist: primary billing, own stock and sub stockist stock in one chart
+  const isSuper=key(x.type)==="super stockist"||subs.length>0;
+  $("dSubs").hidden=!isSuper;
+  if(isSuper){
+    const subK=new Set(subs.map(s=>s.k));
+    const subStock=new Map();
+    for(const s of data.stock){if(!subK.has(s.k)||!P.in(s.d))continue;const m=subStock.get(s.k)||new Map();const t=s.d.getTime();m.set(t,(m.get(t)||0)+s.cbox);subStock.set(s.k,m);}
+    const billByDate=new Map();for(const b of bills){const t=b.d.getTime();billByDate.set(t,(billByDate.get(t)||0)+b.cbox);}
+    const ownByDate=new Map();dates.forEach((t,i)=>ownByDate.set(t,totC[i]));
+    const all=[...new Set([...billByDate.keys(),...ownByDate.keys(),...[...subStock.values()].flatMap(m=>[...m.keys()])])].sort((a,b)=>a-b);
+    const asOf=(m,t)=>{let best=null;for(const tt of m.keys())if(tt<=t&&(best==null||tt>best))best=tt;return best==null?null:m.get(best);};
+    $("cSuperEmpty").hidden=!!all.length;$("cSuper").parentNode.hidden=!all.length;
+    if(all.length){
+      const ds=[
+        {label:"Primary billing to "+x.name+" (CBox)",data:all.map(t=>billByDate.has(t)?billByDate.get(t):null),spanGaps:true,borderColor:"#BF0006",backgroundColor:"#BF0006",borderWidth:3,pointRadius:5,pointStyle:"rectRot",tension:.15},
+        {label:x.name+" stock (CBox)",data:all.map(t=>ownByDate.has(t)?ownByDate.get(t):null),spanGaps:true,borderColor:"#C9973F",backgroundColor:"#C9973F",borderWidth:2.5,pointRadius:4,tension:.2}
+      ];
+      if(subs.length>1)ds.push({label:"All sub stockists stock (CBox)",data:all.map(t=>{let s=0,any=false;for(const m of subStock.values()){const v=asOf(m,t);if(v!=null){s+=v;any=true;}}return any?s:null;}),spanGaps:true,borderColor:"#302E2E",backgroundColor:"#302E2E",borderWidth:2.5,borderDash:[6,4],pointRadius:3,tension:.2});
+      subs.forEach((s,i)=>{const m=subStock.get(s.k)||new Map();const col=PALETTE[(i+3)%PALETTE.length];
+        ds.push({label:s.name+" (sub) stock",data:all.map(t=>m.has(t)?m.get(t):null),spanGaps:true,borderColor:col,backgroundColor:col,borderWidth:2,pointRadius:4,tension:.2});});
+      mkChart("cSuper",{type:"line",data:{labels:all.map(t=>shortD(new Date(t))),datasets:ds},options:baseOpts("CBox",{plugins:{legend:{position:"bottom",labels:{color:"#302E2E",boxWidth:12,font:{family:"Work Sans",size:12}}}}})});
+    }
+    simpleTable("dSubT",[
+      {h:"Sub stockist",f:o=>'<a class="dlink" href="#'+o.x.slug+'">'+esc(o.x.name)+'</a>'},
+      {h:"District",f:o=>esc(o.x.district)},{h:"Salesperson",f:o=>esc(o.x.sales)},
+      {h:"Stock CBox",num:1,f:o=>o.lt?nc(o.cbox):'<span class="flag bad">No report</span>'},
+      {h:"Stock value",num:1,f:o=>o.lt?rupees(o.val):""},
+      {h:"Stock date",f:o=>o.lt?fmtD(o.lt):""},
+      {h:"Non-retailing visits",num:1,f:o=>nc(o.v)},{h:"Retailing",num:1,f:o=>nc(o.r)},
+      {h:"Last visit",f:o=>{if(!o.last)return '<span class="flag bad">Not visited</span>';const ago=Math.round((today-o.last)/864e5);return fmtD(o.last)+' <span class="flag '+(ago>7?"warn":"ok")+'">'+ago+'d</span>';}}
+    ],subs.map(distStats),"No sub stockists list this super stockist in Supplied By.");
+  }
+  // item x date table, newest dates first
+  const dDesc=dates.slice().reverse();
+  $("dItems").innerHTML=prods.length?'<thead><tr><th style="cursor:default">Product</th>'+dDesc.map(t=>'<th class="num" style="cursor:default">'+fmtD(new Date(t))+'</th>').join("")+'</tr></thead><tbody>'+
+    prods.map(p=>'<tr><td>'+esc(p)+'</td>'+dDesc.map(t=>'<td class="num">'+(pm.has(p+"|"+t)?nc(pm.get(p+"|"+t)):'<span class="dim">-</span>')+'</td>').join("")+'</tr>').join("")+
+    '</tbody><tfoot><tr><td>Total</td>'+dDesc.map(t=>'<td class="num">'+nc(totC[dates.indexOf(t)])+'</td>').join("")+'</tr></tfoot>'
+    :'<tbody><tr><td class="dim">No stock reports for this distributor yet.</td></tr></tbody>';
+  simpleTable("dBill",[{h:"Date",f:b=>fmtD(b.d)},{h:"CBox",num:1,f:b=>nc(b.cbox)},{h:"Amount",num:1,f:b=>rupees(b.amt)}],bills,"No primary billing entered for this party.");
+  simpleTable("dVisit",[{h:"Date",f:v=>fmtD(v.d)},{h:"Salesperson",f:v=>esc(v.sales)},{h:"Purpose",f:v=>v.purpose==="retailing"?'<span class="flag warn">Retailing</span>':'<span class="flag ok">Non-retailing</span>'},
+    {h:"Outlets",num:1,f:v=>nc(v.outlets)},{h:"CBox sold",num:1,f:v=>nc(v.cbox)},{h:"Stock collected",f:v=>v.stock?"Yes":"No"}],visits,"No visits logged for this distributor.");
+}
+/* ---------- district and salesperson pages ---------- */
+function gslug(kind,name){return kind+"-"+key(name).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");}
+const wkStart=d=>{const m=new Date(d);m.setDate(m.getDate()-((m.getDay()+6)%7));m.setHours(0,0,0,0);return m.getTime();};
+/* Total stock across several distributors on each report date: each distributor counts with its latest report on or before that date. */
+function asOfSeries(keys){
+  const per=new Map();
+  for(const s of data.stock){if(!keys.has(s.k))continue;const m=per.get(s.k)||new Map();const t=s.d.getTime();const e=m.get(t)||{cbox:0,val:0,prod:new Map()};e.cbox+=s.cbox;e.val+=s.val;e.prod.set(s.prod,(e.prod.get(s.prod)||0)+s.cbox);m.set(t,e);per.set(s.k,m);}
+  const dates=[...new Set([...per.values()].flatMap(m=>[...m.keys()]))].sort((a,b)=>a-b);
+  const prods=new Set();
+  const pts=dates.map(t=>{let c=0,v=0;const pm=new Map();
+    for(const m of per.values()){let best=null;for(const tt of m.keys())if(tt<=t&&(best==null||tt>best))best=tt;if(best==null)continue;const e=m.get(best);c+=e.cbox;v+=e.val;for(const [p,q] of e.prod){pm.set(p,(pm.get(p)||0)+q);prods.add(p);}}
+    return {t,c,v,pm};});
+  return {dates,pts,prods:[...prods].sort()};
+}
+function distStats(x){
+  const P=period();
+  const st=data.stock.filter(s=>s.k===x.k&&s.d<=P.to);let lt=null;for(const s of st)if(!lt||s.d>lt)lt=s.d;
+  const onLt=lt?st.filter(s=>s.d.getTime()===lt.getTime()):[];const cbox=lt?onLt.reduce((a,s)=>a+s.cbox,0):null;const val=onLt.reduce((a,s)=>a+s.val,0);
+  let last=null;for(const v of data.visit)if(v.k===x.k&&v.d<=P.to&&(!last||v.d>last))last=v.d;
+  const vs=data.visit.filter(v=>v.k===x.k&&P.in(v.d));
+  return {x,lt,cbox,val,pc:data.bill.filter(b=>b.k===x.k&&P.in(b.d)).reduce((a,b)=>a+b.cbox,0),v:vs.filter(v=>v.purpose!=="retailing").length,r:vs.filter(v=>v.purpose==="retailing").length,sold:vs.filter(v=>v.purpose==="retailing").reduce((a,v)=>a+v.cbox,0),last};
+}
+function renderGroup(kind,name){
+  const nc=v=>fmtN.format(v);
+  const dists=data.dist.filter(d=>kind==="district"?d.district===name:kind==="region"?d.region===name:d.sales===name);
+  const keys=new Set(dists.map(d=>d.k));
+  const P=period();
+  const visitsAll=data.visit.filter(v=>kind!=="sales"?keys.has(v.k):(v.sales===name||(!v.sales&&keys.has(v.k)))).sort((a,b)=>b.d-a.d);
+  const billsAll=data.bill.filter(b=>keys.has(b.k));
+  const visits=visitsAll.filter(v=>P.in(v.d)),bills=billsAll.filter(b=>P.in(b.d));
+  const SA=asOfSeries(keys);
+  const upTo=SA.pts.filter(p=>p.t<=P.to.getTime());
+  const lastPt=upTo.length?upTo[upTo.length-1]:null;
+  const S={pts:upTo.filter(p=>p.t>=P.from.getTime()),prods:SA.prods};S.dates=S.pts.map(p=>p.t);
+  const cnt=t=>dists.filter(d=>key(d.type)===t).length;
+  const retail=visits.filter(v=>v.purpose==="retailing");
+  const lv=visitsAll.find(v=>v.d<=P.to);const lastVisit=lv?lv.d:null;
+  const distName=new Map(data.dist.map(d=>[d.k,d]));
+  const districtsOf=[...new Set(dists.map(d=>d.district))].sort();
+  const title=kind==="district"?name+" district":kind==="region"?name+" region":name;
+  const sub=kind==="district"?"District":kind==="region"?"Region":"Salesperson";
+
+  const g=$("group");
+  closeCal();
+  g.innerHTML='<a class="back" href="#">&larr; Back to dashboard</a>'+PERIOD_BTN+
+    '<section class="dhead"><h2>'+esc(title)+'</h2><div class="dmeta"><span class="chip">'+sub+'</span>'+
+      (kind!=="district"?districtsOf.map(d=>'<a class="chip" style="text-decoration:none" href="#'+gslug("district",d)+'">'+esc(d)+'</a>').join(""):"")+'</div>'+
+      '<dl class="info">'+
+        (kind==="district"&&dists[0]?info("Region",'<a class="dlink" href="#'+gslug("region",dists[0].region)+'">'+esc(dists[0].region)+'</a>')+info("State",esc(dists[0].state)):"")+
+        (kind==="region"&&dists[0]?info("State",esc(dists[0].state)):"")+
+        info("Distributors",nc(dists.length))+info("Super stockists",nc(cnt("super stockist")))+info("Stockists",nc(cnt("stockist")))+info("Sub stockists",nc(cnt("sub stockist")))+
+        (kind==="district"?info("Salespeople",[...new Set(dists.map(d=>d.sales).filter(Boolean))].map(s=>'<a class="dlink" href="#'+gslug("sales",s)+'">'+esc(s)+'</a>').join("<br>")||"None"):info("Districts covered",nc(districtsOf.length)))+
+        info("Stock reports in period",S.dates.length?S.dates.length+" dates ("+fmtD(new Date(S.dates[0]))+" to "+fmtD(new Date(S.dates[S.dates.length-1]))+")":"None")+
+      '</dl></section>'+
+    '<section class="kpis">'+
+      kpi("Stock in hand",lastPt?nc(lastPt.c):"No report",lastPt?"CBox, latest reports as of "+fmtD(new Date(lastPt.t)):"")+
+      kpi("Primary supplied",nc(bills.reduce((a,b)=>a+b.cbox,0)),"CBox, "+rupees(bills.reduce((a,b)=>a+b.amt,0))+", "+P.label)+
+      kpi("Non-retailing visits",nc(visits.length-retail.length),P.label,"field")+
+      kpi("Retailing visits",nc(retail.length),P.label,"field")+
+      kpi("CBox sold retailing",nc(retail.reduce((a,v)=>a+v.cbox,0)),nc(visits.reduce((a,v)=>a+v.outlets,0))+" outlets covered","field")+
+      kpi("Last visit",lastVisit?fmtD(lastVisit):"Never",lastVisit?Math.round((P.to-lastVisit)/864e5)+" days ago":"","field")+
+    '</section>'+
+    '<section class="panel" id="gMtd"></section>'+
+    '<div class="grid2">'+
+      '<section class="panel"><h2>Stock in hand over time</h2>'+(S.dates.length?'<div class="chart-box"><canvas id="gStock"></canvas></div>':'<div class="empty">'+(P.all?"No stock reports yet.":"No stock reports in this period.")+'</div>')+'</section>'+
+      '<section class="panel"><h2>Visits over time</h2>'+(visits.length?'<div class="chart-box"><canvas id="gVisit"></canvas></div>':'<div class="empty">'+(P.all?"No visits logged yet.":"No visits in this period.")+'</div>')+'</section>'+
+    '</div>'+
+    '<section class="panel"><h2>Item-wise stock over time</h2>'+(S.dates.length?'<div class="chart-box tall"><canvas id="gItems"></canvas></div>':'<div class="empty">'+(P.all?"No stock reports yet.":"No stock reports in this period.")+'</div>')+'</section>'+
+    '<section class="panel"><h2>Distributors</h2><div class="tbl-wrap"><table id="gDist"></table></div></section>'+
+    '<div class="grid2">'+
+      '<section class="panel"><h2>'+(kind==="district"?"By salesperson":"By district")+'</h2><div class="tbl-wrap"><table id="gSplit"></table></div></section>'+
+      '<section class="panel"><h2>Latest stock by item</h2><div class="tbl-wrap"><table id="gItemsT"></table></div></section>'+
+    '</div>'+
+    '<section class="panel"><h2>Visit log</h2><div class="tbl-wrap"><table id="gVisitT"></table></div></section>';
+
+  mtdPanel("gMtd",{keys,bills:billsAll,visits:visitsAll});
+  if(S.dates.length){
+    const labels=S.dates.map(t=>shortD(new Date(t)));
+    mkChart("gStock",{type:"line",data:{labels,datasets:[
+      {label:"Stock (CBox)",data:S.pts.map(p=>p.c),borderColor:"#BF0006",backgroundColor:"rgba(191,0,6,.10)",fill:true,tension:.25,pointRadius:4,pointBackgroundColor:"#BF0006",yAxisID:"y"},
+      {label:"Stock value (Rs)",data:S.pts.map(p=>p.v),borderColor:"#C9973F",backgroundColor:"#C9973F",borderDash:[5,4],tension:.25,pointRadius:3,yAxisID:"y1"}]},
+      options:baseOpts("CBox",{scales:{x:{grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"}},y:{beginAtZero:true,grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"},title:{display:true,text:"CBox",color:"#6F6767"}},
+        y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},ticks:{color:"#9A7A3F",callback:v=>"₹"+fmtN.format(v)},title:{display:true,text:"Rs",color:"#9A7A3F"}}}})});
+    mkChart("gItems",{type:"line",data:{labels,datasets:S.prods.map((p,i)=>({label:p,data:S.pts.map(pt=>pt.pm.has(p)?pt.pm.get(p):null),spanGaps:true,borderColor:PALETTE[i%PALETTE.length],backgroundColor:PALETTE[i%PALETTE.length],tension:.2,pointRadius:3}))},
+      options:baseOpts("CBox",{plugins:{legend:{position:"right",labels:{color:"#302E2E",boxWidth:10,font:{family:"Work Sans",size:11}}}}})});
+  }
+  if(visits.length){
+    const first=wkStart(visits[visits.length-1].d),last=Math.max(wkStart(visits[0].d),wkStart(P.to<today?P.to:today));
+    const weeks=[];for(let t=first;t<=last;t+=7*864e5)weeks.push(t);
+    const f=(t,r)=>visits.filter(v=>wkStart(v.d)===t&&(v.purpose==="retailing")===r);
+    mkChart("gVisit",{type:"line",data:{labels:weeks.map(t=>"Wk "+shortD(new Date(t))),datasets:[
+      {label:"Non-retailing visits",data:weeks.map(t=>f(t,false).length),borderColor:"#BF0006",backgroundColor:"#BF0006",tension:.2,pointRadius:4,yAxisID:"y"},
+      {label:"Retailing visits",data:weeks.map(t=>f(t,true).length),borderColor:"#C9973F",backgroundColor:"#C9973F",tension:.2,pointRadius:4,yAxisID:"y"},
+      {label:"CBox sold",data:weeks.map(t=>f(t,true).reduce((a,v)=>a+v.cbox,0)),borderColor:"#302E2E",backgroundColor:"#302E2E",borderDash:[5,4],tension:.2,pointRadius:3,yAxisID:"y1"}]},
+      options:baseOpts("Trips",{scales:{x:{grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"}},y:{beginAtZero:true,ticks:{precision:0,color:"#6F6767"},grid:{color:"#F2EAEA"},title:{display:true,text:"Trips",color:"#6F6767"}},
+        y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},ticks:{color:"#6F6767"},title:{display:true,text:"CBox sold",color:"#6F6767"}}}})});
+  }
+  const rows=dists.map(distStats).sort((a,b)=>a.x.k<b.x.k?-1:1);
+  simpleTable("gDist",[
+    {h:"Distributor",f:o=>'<a class="dlink" href="#'+o.x.slug+'">'+esc(o.x.name)+'</a>'+(o.x.super?'<div class="dim" style="font-size:12px">via '+esc(o.x.super)+'</div>':'')},
+    {h:"Type",f:o=>typePill(o.x.type)},
+    {h:kind==="district"?"Salesperson":"District",f:o=>kind==="district"?(o.x.sales?'<a class="dlink" href="#'+gslug("sales",o.x.sales)+'">'+esc(o.x.sales)+'</a>':""):'<a class="dlink" href="#'+gslug("district",o.x.district)+'">'+esc(o.x.district)+'</a>'},
+    {h:"Stock CBox",num:1,f:o=>o.lt?nc(o.cbox):'<span class="flag bad">No report</span>'},
+    {h:"Stock date",f:o=>o.lt?fmtD(o.lt):""},
+    {h:"Primary CBox",num:1,f:o=>nc(o.pc)},{h:"Non-retailing visits",num:1,f:o=>nc(o.v)},{h:"Retailing",num:1,f:o=>nc(o.r)},{h:"CBox sold",num:1,f:o=>nc(o.sold)},
+    {h:"Last visit",f:o=>{if(!o.last)return '<span class="flag bad">Not visited</span>';const ago=Math.round((today-o.last)/864e5);return fmtD(o.last)+' <span class="flag '+(ago>7?"warn":"ok")+'">'+ago+'d</span>';}}
+  ],rows,"No distributors.");
+  // split table
+  const split=new Map();
+  if(kind==="district"){
+    for(const d of dists){const s=d.sales||"Not set";const a=split.get(s)||{n:s,dist:0,v:0,r:0,sold:0,outlets:0};a.dist++;split.set(s,a);}
+    for(const v of visits){const s=v.sales||(distName.get(v.k)||{}).sales||"Not set";const a=split.get(s)||{n:s,dist:0,v:0,r:0,sold:0,outlets:0};if(v.purpose==="retailing"){a.r++;a.sold+=v.cbox;}else a.v++;a.outlets+=v.outlets;split.set(s,a);}
+  }else{
+    for(const d of dists){const s=d.district;const a=split.get(s)||{n:s,dist:0,v:0,r:0,sold:0,outlets:0};a.dist++;split.set(s,a);}
+    for(const v of visits){const s=(distName.get(v.k)||{}).district||"Not set";const a=split.get(s)||{n:s,dist:0,v:0,r:0,sold:0,outlets:0};if(v.purpose==="retailing"){a.r++;a.sold+=v.cbox;}else a.v++;a.outlets+=v.outlets;split.set(s,a);}
+  }
+  const sk=kind==="district"?"sales":"district";
+  simpleTable("gSplit",[
+    {h:kind==="district"?"Salesperson":"District",f:a=>a.n==="Not set"?esc(a.n):'<a class="dlink" href="#'+gslug(sk,a.n)+'">'+esc(a.n)+'</a>'},
+    {h:"Distributors",num:1,f:a=>nc(a.dist)},{h:"Non-retailing visits",num:1,f:a=>nc(a.v)},{h:"Retailing",num:1,f:a=>nc(a.r)},{h:"CBox sold",num:1,f:a=>nc(a.sold)},{h:"Outlets",num:1,f:a=>nc(a.outlets)}
+  ],[...split.values()].sort((a,b)=>a.n<b.n?-1:1),"Nothing to show.");
+  const items=lastPt?[...lastPt.pm.entries()].sort((a,b)=>b[1]-a[1]):[];
+  simpleTable("gItemsT",[{h:"Product",f:e=>esc(e[0])},{h:"CBox",num:1,f:e=>nc(e[1])}],items,"No stock reports yet.");
+  simpleTable("gVisitT",[{h:"Date",f:v=>fmtD(v.d)},
+    {h:"Distributor",f:v=>{const d=distName.get(v.k);return d?'<a class="dlink" href="#'+d.slug+'">'+esc(d.name)+'</a>':esc(v.k);}},
+    {h:kind==="district"?"Salesperson":"District",f:v=>esc(kind==="district"?v.sales:((distName.get(v.k)||{}).district||""))},
+    {h:"Purpose",f:v=>v.purpose==="retailing"?'<span class="flag warn">Retailing</span>':'<span class="flag ok">Non-retailing</span>'},
+    {h:"Outlets",num:1,f:v=>nc(v.outlets)},{h:"CBox sold",num:1,f:v=>nc(v.cbox)},{h:"Stock collected",f:v=>v.stock?"Yes":"No"}],visits,"No visits logged yet.");
+}
+/* ---------- month by month, from the 1st to a chosen day ---------- */
+const MTD={day:15,metric:"pc",months:12};
+try{const s=JSON.parse(localStorage.getItem("tk-dash-mtd")||"null");if(s)Object.assign(MTD,s);}catch(e){}
+if(MTD.months!==6&&MTD.months!==12)MTD.months=12;
+const MTD_METRICS={pc:"Primary sales (CBox)",pa:"Primary sales (₹)",v:"Non-retailing visits",r:"Retailing visits",sold:"CBox sold retailing",stock:"Stock in hand (CBox)"};
+const MTDCTX={};
+const MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function ord(n){const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+const dayText=d=>d>=31?"month end":ord(d);
+function mtdData(ctx){
+  const st=data.stock.filter(s=>ctx.keys.has(s.k));
+  const all=[...ctx.bills.map(b=>b.d),...ctx.visits.map(v=>v.d),...st.map(s=>s.d)];
+  if(!all.length)return null;
+  let first=new Date(Math.min(...all.map(d=>d.getTime())));first=new Date(first.getFullYear(),first.getMonth(),1);
+  const months=[];for(let d=new Date(today.getFullYear(),today.getMonth(),1);d>=first;d=new Date(d.getFullYear(),d.getMonth()-1,1))months.unshift(d);
+  const shown=MTD.months?months.slice(-MTD.months):months;
+  // stock: total of each distributor's latest report on or before the cut-off day
+  const per=new Map();for(const s of st){const m=per.get(s.k)||new Map();const t=s.d.getTime();m.set(t,(m.get(t)||0)+s.cbox);per.set(s.k,m);}
+  return shown.map(m=>{
+    const y=m.getFullYear(),mo=m.getMonth(),last=new Date(y,mo+1,0).getDate();
+    let end=new Date(y,mo,Math.min(MTD.day,last));const partial=end>today;if(partial)end=new Date(today);
+    const inR=d=>d>=m&&d<=end;
+    let val=0,has=false;
+    if(MTD.metric==="pc"||MTD.metric==="pa"){for(const b of ctx.bills)if(inR(b.d))val+=MTD.metric==="pc"?b.cbox:b.amt;has=true;}
+    else if(MTD.metric==="stock"){const e=end.getTime();for(const mp of per.values()){let best=null;for(const t of mp.keys())if(t<=e&&(best==null||t>best))best=t;if(best!=null){val+=mp.get(best);has=true;}}}
+    else{for(const v of ctx.visits){if(!inR(v.d))continue;const r=v.purpose==="retailing";if(MTD.metric==="v"&&!r)val++;else if(MTD.metric==="r"&&r)val++;else if(MTD.metric==="sold"&&r)val+=v.cbox;}has=true;}
+    return {m,end,partial,val:has?val:null};
+  });
+}
+function mtdPanel(id,ctx){
+  const el=$(id);if(!el)return;MTDCTX[id]=ctx;
+  const metricOpts=Object.entries(MTD_METRICS).map(([k,l])=>'<option value="'+k+'"'+(k===MTD.metric?" selected":"")+'>'+l+'</option>').join("");
+  let grid='';
+  for(let d=1;d<=31;d++)grid+='<button type="button" class="cal-d'+(d===Math.min(MTD.day,31)?" sel":"")+'" data-mtd-day="'+d+'" aria-label="Till the '+ord(d)+'">'+d+'</button>';
+  el.innerHTML='<div class="panel-head"><h2>Month by month, 1st to '+dayText(MTD.day)+'</h2><div class="head-tools">'+
+    '<div class="mtd-day"><button type="button" class="mtd-btn" data-mtd-open aria-haspopup="dialog" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Till '+dayText(MTD.day)+' <span class="caret">&#9662;</span></button>'+
+      '<div class="mtd-pop" role="dialog" aria-label="Choose the day of the month" hidden><div class="cal-grid">'+grid+'</div>'+
+      '<div class="cal-foot"><span class="cal-hint">Each bar adds up from the 1st of the month to this day.</span><button type="button" class="btn" data-mtd-day="31">Month end</button></div></div></div>'+
+    '<select class="mtd-sel" data-mtd-metric aria-label="What to show">'+metricOpts+'</select>'+
+    '<div class="seg" role="group" aria-label="Months to show" data-mtd-months>'+[[6,"6 months"],[12,"12 months"]].map(([n,l])=>'<button type="button" data-n="'+n+'"'+(n===MTD.months?' class="on"':'')+'>'+l+'</button>').join("")+'</div>'+
+    '</div></div>';
+  const S=mtdData(ctx);
+  if(!S){el.insertAdjacentHTML("beforeend",'<div class="empty">No billing, visits or stock reports yet.</div>');return;}
+  el.insertAdjacentHTML("beforeend",'<div class="chart-box"><canvas id="'+id+'C" aria-label="'+esc(MTD_METRICS[MTD.metric])+' from the 1st to the '+dayText(MTD.day)+' of each month"></canvas></div>');
+  const isRs=MTD.metric==="pa";
+  const f=v=>v==null?"No report":(isRs?rupees(v):fmtN.format(v));
+  mkChart(id+"C",{type:"bar",data:{labels:S.map(p=>MON3[p.m.getMonth()]+" "+String(p.m.getFullYear()).slice(2)+(p.partial?" (so far)":"")),
+    datasets:[{label:MTD_METRICS[MTD.metric],data:S.map(p=>p.val),backgroundColor:S.map(p=>p.partial?"#C9973F":"#BF0006"),borderRadius:4,maxBarThickness:46}]},
+    options:baseOpts(isRs?"Rs":MTD.metric==="v"||MTD.metric==="r"?"Visits":"CBox",{plugins:{legend:{display:false},tooltip:{titleFont:{family:"Work Sans"},bodyFont:{family:"Work Sans"},
+      callbacks:{title:it=>{const p=S[it[0].dataIndex];return (MTD.metric==="stock"?"As on ":"1 to ")+fmtD(p.end)+(p.partial?" (month in progress)":"");},label:it=>MTD_METRICS[MTD.metric]+": "+f(S[it.dataIndex].val)}}},
+      scales:{x:{grid:{display:false},ticks:{color:"#6F6767",font:{family:"Work Sans"}}},y:{beginAtZero:true,grid:{color:"#F2EAEA"},ticks:{color:"#6F6767",precision:0,font:{family:"Work Sans"},callback:v=>isRs?"₹"+fmtN.format(v):fmtN.format(v)},title:{display:true,text:isRs?"Rs":MTD.metric==="v"||MTD.metric==="r"?"Visits":"CBox",color:"#6F6767",font:{family:"Work Sans"}}}}})});
+}
+function mtdRedraw(){try{localStorage.setItem("tk-dash-mtd",JSON.stringify(MTD));}catch(e){}for(const id in MTDCTX){const el=$(id);if(el&&el.offsetParent!==null)mtdPanel(id,MTDCTX[id]);}}
+document.addEventListener("click",e=>{
+  const open=e.target.closest("[data-mtd-open]");
+  if(open){const pop=open.parentNode.querySelector(".mtd-pop");pop.hidden=!pop.hidden;open.setAttribute("aria-expanded",String(!pop.hidden));return;}
+  const d=e.target.closest("[data-mtd-day]");if(d){MTD.day=+d.dataset.mtdDay;mtdRedraw();return;}
+  const mb=e.target.closest("[data-mtd-months] button");if(mb){MTD.months=+mb.dataset.n;mtdRedraw();return;}
+});
+document.addEventListener("change",e=>{if(e.target.matches("[data-mtd-metric]")){MTD.metric=e.target.value;mtdRedraw();}});
+document.addEventListener("mousedown",e=>{if(!e.target.closest(".mtd-day"))document.querySelectorAll(".mtd-pop").forEach(p=>{if(!p.hidden){p.hidden=true;const b=p.parentNode.querySelector("[data-mtd-open]");if(b)b.setAttribute("aria-expanded","false");}});});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".mtd-pop").forEach(p=>p.hidden=true);});
+function route(){
+  const h=(location.hash||"").slice(1);
+  let view="overview",x=null,grp=null;
+  if(h.startsWith("d-")){x=data.dist.find(d=>d.slug===h);if(x)view="detail";}
+  else if(h.startsWith("district-")){const n=[...new Set(data.dist.map(d=>d.district))].find(n=>gslug("district",n)===h);if(n){grp=["district",n];view="group";}}
+  else if(h.startsWith("region-")){const n=[...new Set(data.dist.map(d=>d.region))].find(n=>gslug("region",n)===h);if(n){grp=["region",n];view="group";}}
+  else if(h.startsWith("sales-")){const n=[...new Set(data.dist.map(d=>d.sales).concat(data.visit.map(v=>v.sales)).filter(Boolean))].find(n=>gslug("sales",n)===h);if(n){grp=["sales",n];view="group";}}
+  for(const id of ["overview","detail","group"]){$(id).hidden=view!==id;$(id).style.display=view===id?"flex":"none";}
+  const changed=route.last!==h;route.last=h;
+  if(view==="detail")renderDetail(x);
+  if(view==="group")renderGroup(grp[0],grp[1]);
+  rangeText();
+  if(changed&&view!=="overview")window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+const _render=render;
+render=function(){_render();route();};
+render();
+
+/* live data from the Google Sheet through the viewer's Google Sheets connector */
+function setChip(){}
+function showNotice(text,isErr,withBtn){$("notice").hidden=!text;$("noticeText").textContent=text||"";$("notice").classList.toggle("err",!!isErr);$("noticeBtn").hidden=!withBtn;}
+const MSG={
+  server_not_connected:"Google Sheets is not connected. Add it in claude.ai Settings, Connectors, then reload.",
+  needs_reauth:"Your Google Sheets connection has expired. Reconnect it in claude.ai Settings, Connectors. Showing the last data loaded.",
+  selection_required:"You have more than one Google Sheets connector. Choose one when Claude asks, then refresh.",
+  approval_required:"This page needs your permission to read the sheet through Google Sheets.",
+  not_in_manifest:"Reading the sheet is turned off for this page. Turn Google Sheets back on for it to see live data.",
+  blocked_by_policy:"Your organization's policy blocks this page from reading Google Sheets.",
+  tool_error:"Google Sheets returned an error for one of the tabs. Check that the tab names have not changed.",
+  server_unavailable:"Google Sheets did not answer. Showing the last data loaded; try Refresh in a moment."
+};
+let mcp=null;
+function extractValues(res){
+  const p=res&&res.payload;
+  if(p&&Array.isArray(p.values))return p.values;
+  if(p&&p.content&&Array.isArray(p.content.values))return p.content.values;
+  if(p&&typeof p==="object"&&!("values" in p)&&("range" in p||("content" in p&&p.content&&"range" in p.content)))return [];
+  return null;
+}
+function updateStatus(){
+  const codes=Object.values(errs).filter(Boolean);
+  const nLive=Object.keys(live).length;
+  if(nLive===5){setChip("live","Live, updated "+new Date(storedAt||Date.now()).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}));}
+  else if(nLive>0){setChip("","Loading sheet data");}
+  if(codes.length){const c=codes[0];showNotice(MSG[c]||"Could not read the sheet. Showing the last data loaded.",c!=="approval_required",c==="approval_required");}
+  else showNotice("");
+}
+function watchAll(){
+  for(const [name,range] of Object.entries(RANGES)){
+    mcp.watchTool(SERVER,TOOL,{spreadsheetId:SHEET_ID,range},ev=>{
+      if(ev.type==="data"){
+        const vals=extractValues(ev.result);
+        if(vals==null){errs[name]="tool_error";updateStatus();return;}
+        raw[name]=vals;live[name]=true;errs[name]=null;
+        const sa=ev.result.cache&&ev.result.cache.storedAt;storedAt=sa||Date.now();
+        data=build(raw);render();updateStatus();
+      }else{
+        const code=ev.error&&ev.error.code;
+        errs[name]=code||"upstream_error";
+        if(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest"].includes(code)&&code!=="approval_required"){
+          raw[name]=SNAP[name];delete live[name];data=build(raw);render();
+        }
+        updateStatus();
+      }
+    },{refetchInterval:300000});
+  }
+}
+$("noticeBtn").addEventListener("click",async()=>{
+  if(!mcp)return;
+  try{await mcp.callTool(SERVER,TOOL,{spreadsheetId:SHEET_ID,range:RANGES.dist});await mcp.invalidate(SERVER).catch(()=>{});}
+  catch(e){errs.dist=e&&e.code;updateStatus();}
+});
+/* live data from the Apps Script web app (outside Claude) */
+let apiTimer=null,apiOk=false;
+async function loadApi(){
+  try{
+    const r=await fetch(API_URL+(API_URL.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    if(r.status===401){location.replace("/login?next="+encodeURIComponent(location.pathname+location.hash));return;}
+    if(!r.ok){const b=await r.json().catch(()=>({}));throw new Error(b.error||("HTTP "+r.status));}
+    const j=await r.json();
+    if(j.error)throw new Error(j.error);
+    for(const k of ["dist","stock","bill","visit","map"])if(Array.isArray(j[k])&&j[k].length)raw[k]=j[k];
+    apiOk=true;data=build(raw);render();showNotice("");
+  }catch(e){
+    showNotice((apiOk?"Could not refresh data from the Google Sheet. Showing the last data loaded.":"Could not load data from the Google Sheet. Check that the Apps Script web app is deployed with access set to Anyone.")+" ("+(e&&e.message||e)+")",true,false);
+  }
+}
+function startApi(){
+  if(!API_URL){showNotice("Live data is not set up: add the Apps Script web app URL to API_URL in this page.",false,false);return;}
+  showNotice("Loading data from the Google Sheet…",false,false);
+  loadApi();clearInterval(apiTimer);apiTimer=setInterval(loadApi,300000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadApi();});
+}
+if(window.claude&&typeof window.claude.use==="function"){
+  window.claude.use("mcp").then(m=>{
+    if(!m){startApi();return;}
+    mcp=m;showNotice("Loading data from the Google Sheet…",false,false);watchAll();
+  }).catch(()=>startApi());
+}else{
+  startApi();
+}
+})();
+</script>
+</body>
+</html>

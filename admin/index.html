@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin panel · Teakay Dashboards</title>
+<link rel="icon" href="/portal/teakay-logo.jpg">
+<link rel="stylesheet" href="/portal/portal.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a href="/"><img class="logo" src="/portal/teakay-logo.jpg" alt="Teakay — back to dashboards"></a>
+    <div class="titles"><h1>Admin panel</h1><p>Users and dashboard access</p></div>
+    <div class="who">
+      <a class="btn ghost small" href="/">← Dashboards</a>
+      <a class="btn small" href="/api/auth/logout">Log out</a>
+    </div>
+  </div>
+</header>
+<main>
+  <p class="err" id="err" hidden></p>
+  <p class="okmsg" id="ok" hidden></p>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Users <span class="muted" id="count"></span></h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="search" class="search" id="q" placeholder="Search login ID or name" aria-label="Search users">
+        <button class="btn solid" id="addBtn" type="button">+ Add user</button>
+      </div>
+    </div>
+    <div class="tablebox">
+      <table class="users">
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="rows"><tr><td class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="hint">Switching a user off, or giving them a new password, signs them out on every device straight away. Changes to dashboard access apply on their next page load.</p>
+</main>
+
+<dialog id="dlg">
+  <form id="form" method="dialog" novalidate>
+    <h2 id="dlgTitle">Add user</h2>
+    <label class="field"><span>Login ID</span><input type="text" id="fId" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32"></label>
+    <p class="hint" id="idHint">Small letters, numbers, dot, dash or underscore. Example: rahul.sales</p>
+    <label class="field"><span>Name</span><input type="text" id="fName" autocomplete="off" maxlength="80"></label>
+    <label class="field"><span id="pwLabel">Password</span><input type="text" id="fPw" autocomplete="new-password" spellcheck="false"></label>
+    <p class="hint" id="pwHint">At least 8 characters. <button type="button" class="linkbtn" id="genPw">Make one for me</button></p>
+    <fieldset class="checks" id="fAccess"><legend>Dashboards this user can open</legend></fieldset>
+    <fieldset class="checks"><legend>Other</legend>
+      <label><input type="checkbox" id="fAdmin"><span>Admin panel<small>Can create users and change everyone's access</small></span></label>
+      <label><input type="checkbox" id="fActive" checked><span>Login is on<small>Untick to stop this user signing in</small></span></label>
+    </fieldset>
+    <p class="err" id="fErr" hidden></p>
+    <div class="dlg-foot">
+      <button class="btn ghost" type="button" id="cancel">Cancel</button>
+      <button class="btn solid" type="submit" id="save">Save</button>
+    </div>
+  </form>
+</dialog>
+<script src="/portal/admin.js"></script>
+</body>
+</html>
