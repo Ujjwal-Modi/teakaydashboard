@@ -1544,3 +1544,34 @@ thead .dw-sticky-col {
   .dw-band__top { gap: 10px; }
 }
 .dw-ledger { background: #fff; border-top: 1px solid var(--line); border-bottom: 0; }
+
+/* ---------- One person's page ---------- */
+.dw-name .dw-caret { width: auto; margin-left: 2px; font-size: 15px; color: var(--red); }
+.dw-person-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.dw .dw-back { border: 1.5px solid var(--red); background: #fff; color: var(--red); border-radius: 999px; padding: 6px 14px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.dw .dw-back:hover { background: var(--blush); }
+.dw-person-title { min-width: 0; }
+.dw-person-name { margin: 0; font-family: "Anton", "Impact", "Arial Narrow", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: 0.5px; color: var(--red); font-size: clamp(24px, 3vw, 32px); line-height: 1.05; }
+.dw-person-title .dw-sub { margin: 2px 0 0; }
+.dw-ptiles { margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.dw-ptile { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--red); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.dw-ptile dt { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+.dw-ptile dd { margin: 4px 0 0; font-family: "Anton", "Impact", "Arial Narrow", sans-serif; font-size: 24px; letter-spacing: 0.3px; line-height: 1.15; overflow-wrap: anywhere; }
+.dw-ptile dd .dw-type, .dw-ptile dd .dw-plan { font-family: "Work Sans", system-ui, sans-serif; font-size: 14px; letter-spacing: 0; }
+.dw-ptile__sub { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.dw-okv { color: var(--good); }
+.dw-trend, .dw-person-page { display: grid; gap: 16px; }
+#content > .dw-panel + .dw-panel, #content > .dw-ptiles + .dw-panel { margin-top: 16px; }
+.dw-pstrip .dw-strip { max-width: 760px; }
+.dw-pstrip .dw-strip__track { height: 18px; }
+.dw-pdays .dw-sticky-col { min-width: 120px; }
+.dw-pdays tr.is-flagged > th { box-shadow: inset 4px 0 0 var(--bad), 1px 0 0 var(--line); }
+.dw-pdays tr.is-off td, .dw-pdays tr.is-off th { background: var(--off-bg); color: var(--muted); }
+.dw-panel .dw-detail { position: static; max-width: none; padding: 4px 0 0; }
+@media (max-width: 760px) {
+  .dw-ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dw-ptile dd { font-size: 20px; }
+  .dw-person-head { gap: 10px; }
+}
+/* the arrow now sits after the name, so nothing under the name needs indenting */
+.dw-flagcount, .dw-teamlabel { margin-left: 0; }

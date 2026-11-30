@@ -58,6 +58,7 @@ var state = {
   view: "team",
   sort: "name",
   open: {},
+  person: null,          // person key when a person's own page is open (from the link: #person=NAME)
   query: "",
   typeFilter: "all",
   onlyFlagged: false,
@@ -438,8 +439,8 @@ function sortBtn(id, label) {
   return '<button type="button" class="dw-sort' + (state.sort === id ? " is-on" : "") + '" data-sort="' + id + '">' + label + "</button>";
 }
 function teamLabel(name) { return '<span class="dw-teamlabel">' + esc(name) + "</span>"; }
-function nameButton(id, name, isOpen) {
-  return '<button type="button" class="dw-name" aria-expanded="' + isOpen + '"><span class="dw-caret" aria-hidden="true">' + (isOpen ? "▾" : "▸") + "</span>" + esc(displayName(name)) + "</button>";
+function nameButton(id, name) {
+  return '<button type="button" class="dw-name" title="Open ' + esc(displayName(name)) + '\'s page">' + esc(displayName(name)) + '<span class="dw-caret" aria-hidden="true">›</span></button>';
 }
 
 // ---------- Team view: one day ----------
@@ -458,19 +459,17 @@ function teamDayView(recs) {
 
   var html = '<div class="dw-scroll dw-scroll--team"><table class="dw-team"><thead><tr>' +
     '<th class="dw-sticky-col">' + sortBtn("name", "Sales person") + "</th><th>Type</th>" +
-    '<th class="dw-flags-col">' + sortBtn("flags", "Red flags") + "</th>" +
     '<th class="dw-r">' + sortBtn("tc", "TC") + '</th><th class="dw-r">' + sortBtn("pc", "PC") + "</th>" +
     "<th>" + sortBtn("prod", "Productivity") + '</th><th class="dw-r">C Box</th>' +
     "<th>" + sortBtn("login", "Day (6 AM to midnight)") + '</th><th class="dw-r">Search / Meet / Visit</th>' +
     '<th>Beat plan</th><th>Photo</th><th>Shop name</th><th class="dw-remarks-col">Remarks</th></tr></thead><tbody>';
   rows.forEach(function (r) {
-    var id = r.iso + "|" + r.key, isOpen = !!state.open[id], flags = allFlags(r);
+    var id = r.iso + "|" + r.key, flags = allFlags(r);
     var counts = [val(r, "search", r.search || "0"), val(r, "meet", r.meet || "0"), val(r, "visit", r.visit || "0")].join(" / ");
     html += '<tr class="dw-row' + (r.off ? " is-off" : "") + (flags.length ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' +
-      '<th scope="row" class="dw-sticky-col">' + nameButton(id, r.name, isOpen) + teamLabel(teamName(r)) +
+      '<th scope="row" class="dw-sticky-col">' + nameButton(id, r.name) + teamLabel(teamName(r)) +
       (flags.length ? '<span class="dw-flagcount">' + flags.length + " flag" + (flags.length > 1 ? "s" : "") + "</span>" : "") + "</th>" +
       "<td>" + typeTag(r.type) + "</td>" +
-      '<td class="dw-flags-col">' + (r.off && !flags.length ? '<span class="dw-muted">—</span>' : flagList(flags)) + "</td>" +
       '<td class="dw-r dw-num dw-big">' + val(r, "tc", r.tc || "0") + "</td>" +
       '<td class="dw-r dw-num dw-big">' + val(r, "pc", r.pc || "0") + "</td>" +
       "<td>" + prodBar(r.prod) + "</td>" +
@@ -481,16 +480,15 @@ function teamDayView(recs) {
       '<td class="dw-text-cell">' + val(r, "photo") + "</td>" +
       '<td class="dw-text-cell">' + val(r, "nameCheck") + "</td>" +
       '<td class="dw-remarks-col">' + (r.remarks ? '<span class="dw-pre">' + esc(r.remarks) + "</span>" : '<span class="dw-muted">—</span>') + "</td></tr>";
-    if (isOpen) html += '<tr class="dw-detail-row"><td colspan="13">' + detailPanel(r) + "</td></tr>";
   });
   html += "</tbody></table></div>";
 
   // phone cards
   html += '<div class="dw-cards">' + rows.map(function (r) {
-    var id = r.iso + "|" + r.key, isOpen = !!state.open[id], flags = allFlags(r);
-    var head = '<div class="dw-card__head">' + nameButton(id, r.name, isOpen) + typeTag(r.type) +
+    var id = r.iso + "|" + r.key, flags = allFlags(r);
+    var head = '<div class="dw-card__head">' + nameButton(id, r.name) + typeTag(r.type) +
       (flags.length ? '<span class="dw-card__count">' + flags.length + " flag" + (flags.length > 1 ? "s" : "") + "</span>" : "") + "</div>";
-    if (r.off && !flags.length) return '<article class="dw-card is-off" data-row="' + esc(id) + '">' + head + (isOpen ? detailPanel(r) : "") + "</article>";
+    if (r.off && !flags.length) return '<article class="dw-card is-off" data-row="' + esc(id) + '">' + head + "</article>";
     var stats = statsGrid([
       ["TC", val(r, "tc", r.tc || "0")], ["PC", val(r, "pc", r.pc || "0")], ["Prod.", r.prod == null ? "—" : r.prod + "%"],
       ["C Box", val(r, "cbox", r.cbox || "0")],
@@ -500,7 +498,7 @@ function teamDayView(recs) {
       "</span><span><b>Shop</b> " + val(r, "nameCheck") + "</span></p>";
     var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
     return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' + head +
-      (flags.length ? flagList(flags) : "") + stats + dayStrip(r) + checks + remarks + (isOpen ? detailPanel(r) : "") + "</article>";
+      (flags.length ? flagList(flags) : "") + stats + dayStrip(r) + checks + remarks + "</article>";
   }).join("") + "</div>";
   return html + legend(false);
 }
@@ -521,7 +519,7 @@ function detailPanel(r) {
 function legend(range) {
   return '<p class="dw-legend"><span class="dw-bad">Red</span> breaks a rule ' +
     '<span class="dw-legend__strip"><i class="dw-legend__target"></i> 10 AM to 6 PM <i class="dw-legend__work"></i> logged in <i class="dw-legend__active"></i> first to last activity</span> ' +
-    (range ? "TC, PC and C Box averages are per retailing day; search, meet and visit averages per day of that type. Click a name to see each day." : "Click a name to see every column.") + "</p>";
+    (range ? "TC, PC and C Box averages are per retailing day; search, meet and visit averages per day of that type. " : "") + "Click a name to open that person's page." + "</p>";
 }
 
 // ---------- Team view: several days ----------
@@ -544,11 +542,10 @@ function personDays(p) {
       '<td class="dw-r dw-num">' + val(r, "tc", r.tc || "0") + '</td><td class="dw-r dw-num">' + val(r, "pc", r.pc || "0") + "</td>" +
       '<td class="dw-r dw-num">' + val(r, "cbox", r.cbox || "0") + "</td>" +
       '<td class="dw-num">' + (r.loginM != null ? '<span class="' + (r.bad.login ? "dw-bad" : "") + '">' + fmtClock(r.loginM) + "</span>" : '<span class="dw-muted">—</span>') + "</td>" +
-      '<td class="dw-num">' + (r.logoutM != null ? '<span class="' + (r.bad.logout ? "dw-bad" : "") + '">' + fmtClock(r.logoutM) + "</span>" : '<span class="dw-muted">—</span>') + "</td>" +
-      "<td>" + (r.off ? '<span class="dw-muted">—</span>' : flagList(allFlags(r))) + "</td></tr>";
+      '<td class="dw-num">' + (r.logoutM != null ? '<span class="' + (r.bad.logout ? "dw-bad" : "") + '">' + fmtClock(r.logoutM) + "</span>" : '<span class="dw-muted">—</span>') + "</td></tr>";
   }).join("");
   return '<div class="dw-perday"><table><thead><tr><th>Date</th><th>Type</th><th class="dw-r">TC</th><th class="dw-r">PC</th>' +
-    '<th class="dw-r">C Box</th><th>Log-in</th><th>Log-out</th><th>Red flags</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
+    '<th class="dw-r">C Box</th><th>Log-in</th><th>Log-out</th></tr></thead><tbody>' + rows + "</tbody></table></div>";
 }
 function teamRangeView(recs) {
   var people = sortPeople(aggregate(applyFilters(recs)).filter(function (p) { return !state.onlyFlagged || p.flags > 0; }));
@@ -558,7 +555,6 @@ function teamRangeView(recs) {
   var html = '<div class="dw-scroll dw-scroll--team"><table class="dw-team"><thead><tr>' +
     '<th class="dw-sticky-col">' + sortBtn("name", "Sales person") + "</th>" +
     '<th class="dw-r">Worked<span class="dw-th-sub">of ' + nDays + " day" + (nDays === 1 ? "" : "s") + " with data</span></th>" +
-    '<th class="dw-flags-col">' + sortBtn("flags", "Red flags") + "</th>" +
     '<th class="dw-r">' + sortBtn("tc", "TC") + '<span class="dw-th-sub">' + wr + "</span></th>" +
     '<th class="dw-r">' + sortBtn("pc", "PC") + '<span class="dw-th-sub">' + wr + "</span></th>" +
     "<th>" + sortBtn("prod", "Productivity") + "</th>" +
@@ -567,13 +563,12 @@ function teamRangeView(recs) {
     '<th class="dw-r">Search / Meet / Visit<span class="dw-th-sub">' + w + "</span></th>" +
     '<th class="dw-r">Beat plan followed</th></tr></thead><tbody>';
   people.forEach(function (p) {
-    var id = "p|" + p.key, isOpen = !!state.open[id];
+    var id = "p|" + p.key;
     var flagsNum = state.mode === "avg" ? (p.work ? round1(p.flags / p.work) + " flags / day" : "—") : p.flags + " flag" + (p.flags > 1 ? "s" : "");
     html += '<tr class="dw-row' + (!p.work ? " is-off" : "") + (p.flags ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' +
-      '<th scope="row" class="dw-sticky-col">' + nameButton(id, p.name, isOpen) + teamLabel(p.team) +
+      '<th scope="row" class="dw-sticky-col">' + nameButton(id, p.name) + teamLabel(p.team) +
       (p.flags ? '<span class="dw-flagcount">' + flagsNum + "</span>" : "") + "</th>" +
       '<td class="dw-r dw-num">' + p.work + " of " + nDays + '<span class="dw-th-sub">' + (p.off ? p.off + " absent / leave" : "") + "</span></td>" +
-      '<td class="dw-flags-col">' + groupList(p) + "</td>" +
       '<td class="dw-r dw-num dw-big">' + showNum(p.tc, p.retailDays) + "</td>" +
       '<td class="dw-r dw-num dw-big">' + showNum(p.pc, p.retailDays) + "</td>" +
       "<td>" + prodBar(p.prod) + "</td>" +
@@ -581,27 +576,109 @@ function teamRangeView(recs) {
       "<td>" + avgStrip(p) + "</td>" +
       '<td class="dw-r dw-num">' + smv(p).join(" / ") + "</td>" +
       '<td class="dw-r dw-num">' + (p.planKnown ? p.planYes + " of " + p.planKnown : "—") + "</td></tr>";
-    if (isOpen) html += '<tr class="dw-detail-row"><td colspan="10">' + personDays(p) + "</td></tr>";
   });
   html += "</tbody></table></div>";
 
   html += '<div class="dw-cards">' + people.map(function (p) {
-    var id = "p|" + p.key, isOpen = !!state.open[id];
-    var head = '<div class="dw-card__head">' + nameButton(id, p.name, isOpen) + teamLabel(p.team) +
+    var id = "p|" + p.key;
+    var head = '<div class="dw-card__head">' + nameButton(id, p.name) + teamLabel(p.team) +
       (p.flags ? '<span class="dw-card__count">' + (state.mode === "avg" ? round1(p.flags / (p.work || 1)) + " flags / day" : p.flags + " flag" + (p.flags > 1 ? "s" : "")) + "</span>" : "") + "</div>";
     var days = '<p class="dw-card__checks"><span><b>Worked</b> ' + p.work + " of " + nDays + " day" + (nDays === 1 ? "" : "s") + "</span>" +
       (p.retailDays ? "<span><b>Retailing</b> " + p.retailDays + "</span>" : "") +
       (p.off ? "<span><b>Absent / leave</b> " + p.off + "</span>" : "") +
       "<span><b>Plan</b> " + (p.planKnown ? p.planYes + " of " + p.planKnown : "—") + "</span></p>";
-    if (!p.work) return '<article class="dw-card is-off" data-row="' + esc(id) + '">' + head + days + (isOpen ? personDays(p) : "") + "</article>";
+    if (!p.work) return '<article class="dw-card is-off" data-row="' + esc(id) + '">' + head + days + "</article>";
     var stats = statsGrid([
       ["TC", showNum(p.tc, p.retailDays)], ["PC", showNum(p.pc, p.retailDays)], ["Prod.", p.prod == null ? "—" : p.prod + "%"],
       ["C Box", showNum(p.cbox, p.retailDays)], ["S / M / V", smv(p).join("/")]
     ]);
     return '<article class="dw-card' + (p.flags ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' + head +
-      (p.flags ? groupList(p) : "") + stats + avgStrip(p) + days + (isOpen ? personDays(p) : "") + "</article>";
+      (p.flags ? groupList(p) : "") + stats + avgStrip(p) + days + "</article>";
   }).join("") + "</div>";
   return html + legend(true);
+}
+
+// ---------- One person's page (opened by clicking a name) ----------
+function personView(key) {
+  // all of this person's rows in the selected dates (the team filter doesn't hide their own page)
+  var recs = [];
+  daysInRange().forEach(function (d) { d.rows.forEach(function (r) { if (r.key === key) recs.push(r); }); });
+  var known = null;
+  for (var i = state.days.length - 1; i >= 0 && !known; i--) {
+    for (var j = 0; j < state.days[i].rows.length; j++) if (state.days[i].rows[j].key === key) { known = state.days[i].rows[j]; break; }
+  }
+  var name = displayName(known ? known.name : key);
+  var team = known ? teamName(known) : "";
+  var head = '<div class="dw-person-head"><button type="button" class="dw-back" data-back>← All sales people</button>' +
+    '<div class="dw-person-title"><h2 class="dw-person-name">' + esc(name) + "</h2>" +
+    '<p class="dw-sub">' + (team ? esc(team) + " · " : "") + esc(rangeLabel(state.range)) + "</p></div></div>";
+  if (!known) return head + '<p class="dw-empty">This person is not in the sheet.</p>';
+  if (!recs.length) return head + '<p class="dw-empty">No entries for ' + esc(name) + " in these dates. Pick other dates above.</p>";
+
+  var p = aggregate(recs)[0];
+  var nDays = daysInRange().length;
+  var single = recs.length === 1;
+  var avg = state.mode === "avg";
+  var lateIn = p.avg.loginM != null && p.avg.loginM > toMinutes(RULES.loginAfter);
+  var earlyOut = p.avg.logoutM != null && p.avg.logoutM < toMinutes(RULES.logoutBefore);
+  var wr = single ? "" : modeWordRetail(), w = single ? "" : modeWord();
+  function tile(label, value, sub, cls) {
+    return '<div class="dw-ptile"><dt>' + label + '</dt><dd class="dw-num ' + (cls || "") + '">' + value + "</dd>" + (sub ? '<span class="dw-ptile__sub">' + sub + "</span>" : "") + "</div>";
+  }
+  var tiles = single
+    ? [tile("Type", typeTag(recs[0].type)),
+       tile("TC", val(recs[0], "tc", recs[0].tc || "0")), tile("PC", val(recs[0], "pc", recs[0].pc || "0")),
+       tile("Productivity", p.prod == null ? "—" : p.prod + "%"), tile("C Box", val(recs[0], "cbox", recs[0].cbox || "0")),
+       tile("Search / Meet / Visit", [val(recs[0], "search", recs[0].search || "0"), val(recs[0], "meet", recs[0].meet || "0"), val(recs[0], "visit", recs[0].visit || "0")].join(" / ")),
+       tile("Beat plan", planMark(recs[0])),
+       tile("Log-in", recs[0].loginM != null ? fmtClock(recs[0].loginM) : "—", "", recs[0].bad.login ? "dw-bad" : ""),
+       tile("Log-out", recs[0].logoutM != null ? fmtClock(recs[0].logoutM) : "—", "", recs[0].bad.logout ? "dw-bad" : ""),
+       tile("Active time", fmtDur(recs[0].activeMin), "first to last activity"),
+       tile("Red flags", p.flags, "", p.flags ? "dw-bad" : "dw-okv")]
+    : [tile("Worked", p.work + " of " + nDays, "days with data" + (p.off ? " · " + p.off + " absent / leave" : "")),
+       tile("TC", showNum(p.tc, p.retailDays), wr), tile("PC", showNum(p.pc, p.retailDays), wr),
+       tile("Productivity", p.prod == null ? "—" : p.prod + "%"), tile("C Box", showNum(p.cbox, p.retailDays), wr),
+       tile("Search / Meet / Visit", smv(p).join(" / "), w),
+       tile("Beat plan followed", p.planKnown ? p.planYes + " of " + p.planKnown : "—", "days"),
+       tile("Avg log-in", p.avg.loginM != null ? fmtClock(p.avg.loginM) : "—", "", lateIn ? "dw-bad" : ""),
+       tile("Avg log-out", p.avg.logoutM != null ? fmtClock(p.avg.logoutM) : "—", "", earlyOut ? "dw-bad" : ""),
+       tile("Avg active time", fmtDur(p.avg.activeMin), "first to last activity"),
+       tile("Red flags", avg ? (p.work ? round1(p.flags / p.work) : "—") : p.flags, avg ? "per working day · " + p.flags + " in all" : "on " + p.flaggedDays + " day" + (p.flaggedDays === 1 ? "" : "s"), p.flags ? "dw-bad" : "dw-okv")];
+  var html = head + '<dl class="dw-ptiles">' + tiles.join("") + "</dl>";
+
+  if (p.flags) html += '<section class="dw-panel"><h2 class="dw-h2">Red flags</h2><p class="dw-sub">' + (single ? "On this day." : "How often each rule was broken in these dates.") + "</p>" +
+    (single ? flagList(allFlags(recs[0])) : groupList(p)) + "</section>";
+
+  html += '<section class="dw-panel"><h2 class="dw-h2">' + (single ? "The day" : "Average day") + '</h2><p class="dw-sub">6 AM to midnight. ' +
+    (single ? "" : "Averaged over " + p.work + " working day" + (p.work === 1 ? "" : "s") + ".") + "</p>" +
+    '<div class="dw-pstrip">' + (single ? dayStrip(recs[0]) : avgStrip(p)) + "</div>" + legend(false).replace(" Click a name to open that person's page.", "") + "</section>";
+
+  if (single) {
+    html += '<section class="dw-panel"><h2 class="dw-h2">Every column</h2><p class="dw-sub">As entered in the sheet for ' + esc(rangeLabel(state.range)) + ".</p>" + detailPanel(recs[0]) + "</section>";
+    return html;
+  }
+  var rows = recs.slice().sort(function (a, b) { return a.iso < b.iso ? 1 : -1; }).map(function (r) {
+    var fl = allFlags(r);
+    return '<tr class="' + (r.off ? "is-off" : "") + (fl.length ? " is-flagged" : "") + '">' +
+      '<th scope="row" class="dw-sticky-col"><button type="button" class="dw-goto" data-goto="' + r.iso + '" title="Open this day">' + WEEKDAYS[dateOf(r.iso).getDay()] + ", " + shortDate(r.iso) + "</button>" +
+      (fl.length ? '<span class="dw-flagcount">' + fl.length + " flag" + (fl.length > 1 ? "s" : "") + "</span>" : "") + "</th>" +
+      "<td>" + typeTag(r.type) + "</td>" +
+      '<td class="dw-r dw-num dw-big">' + val(r, "tc", r.tc || "0") + "</td>" +
+      '<td class="dw-r dw-num dw-big">' + val(r, "pc", r.pc || "0") + "</td>" +
+      "<td>" + prodBar(r.prod) + "</td>" +
+      '<td class="dw-r dw-num">' + val(r, "cbox", r.cbox || "0") + "</td>" +
+      "<td>" + dayStrip(r) + "</td>" +
+      '<td class="dw-r dw-num">' + [val(r, "search", r.search || "0"), val(r, "meet", r.meet || "0"), val(r, "visit", r.visit || "0")].join(" / ") + "</td>" +
+      "<td>" + planMark(r) + "</td>" +
+      '<td class="dw-text-cell">' + val(r, "photo") + "</td>" +
+      '<td class="dw-text-cell">' + val(r, "nameCheck") + "</td>" +
+      '<td class="dw-remarks-col">' + (r.remarks ? '<span class="dw-pre">' + esc(r.remarks) + "</span>" : '<span class="dw-muted">—</span>') + "</td></tr>";
+  }).join("");
+  html += '<section class="dw-panel"><h2 class="dw-h2">Day by day</h2><p class="dw-sub">Newest first. Click a date to see every column for that day.</p>' +
+    '<div class="dw-scroll"><table class="dw-team dw-pdays"><thead><tr><th class="dw-sticky-col">Date</th><th>Type</th><th class="dw-r">TC</th><th class="dw-r">PC</th>' +
+    '<th>Productivity</th><th class="dw-r">C Box</th><th>Day (6 AM to midnight)</th><th class="dw-r">Search / Meet / Visit</th><th>Beat plan</th><th>Photo</th><th>Shop name</th>' +
+    '<th class="dw-remarks-col">Remarks</th></tr></thead><tbody>' + rows + "</tbody></table></div></section>";
+  return html;
 }
 
 // ---------- Summary view (each person + calls by day, for the selected dates) ----------
@@ -611,7 +688,7 @@ function summaryView(recs) {
   var label = rangeLabel(state.range), w = modeWord(), wr = modeWordRetail(), nDays = dayCount(recs);
   var peopleRows = people.map(function (p) {
     var flagsNum = state.mode === "avg" ? (p.work ? round1(p.flags / p.work) : "—") : p.flags;
-    return '<tr><th scope="row" class="dw-sticky-col dw-name-plain">' + esc(displayName(p.name)) + teamLabel(p.team) + "</th>" +
+    return '<tr><th scope="row" class="dw-sticky-col dw-name-plain"><button type="button" class="dw-goto" data-person="' + esc(p.key) + '">' + esc(displayName(p.name)) + "</button>" + teamLabel(p.team) + "</th>" +
       '<td class="dw-r dw-num">' + p.work + " of " + nDays + "</td>" +
       '<td class="dw-r dw-num">' + p.off + "</td>" +
       '<td class="dw-r dw-num' + (p.flags ? " dw-bad" : "") + '">' + flagsNum + "</td>" +
@@ -793,7 +870,7 @@ function renderControls() {
 function renderLedger() {
   var ledger = $("ledger");
   var recs = recordsInRange();
-  if (!state.days.length) { ledger.hidden = true; return; }
+  if (!state.days.length || state.person) { ledger.hidden = true; return; }
   var people = {}, work = 0, off = 0, retail = 0, tc = 0, pc = 0, cbox = 0, planYes = 0, planKnown = 0, flags = 0, flaggedDays = 0, flaggedPeople = {}, inSum = 0, inN = 0;
   recs.forEach(function (r) {
     people[r.key] = true;
@@ -862,15 +939,46 @@ function renderContent() {
     b.setAttribute("aria-selected", on);
   });
   $("filters").hidden = state.view !== "team";
+  document.querySelector(".dw-toolbar").hidden = !!state.person;
   var html;
-  if (!state.days.length) html = state.error ? "" : (state.loading ? '<p class="dw-empty">Loading the sheet…</p>' : '<p class="dw-empty">No entries in the sheet yet.</p>');
+  if (state.person && state.days.length) html = personView(state.person);
+  else if (!state.days.length) html = state.error ? "" : (state.loading ? '<p class="dw-empty">Loading the sheet…</p>' : '<p class="dw-empty">No entries in the sheet yet.</p>');
   else {
     var recs = recordsInRange();
     if (state.view === "summary") html = summaryView(recs);
     else if (state.view === "sheet") html = sheetView(recs);
     else html = isSingleDay() ? teamDayView(recs) : teamRangeView(recs);
   }
+  // Redrawing replaces the table's scroll box, which would jump back to the top.
+  // Keep the scroll position (box and page) when only a row was opened, sorted or filtered, or the data refreshed.
+  var key = (state.person ? "person:" + state.person : state.view) + "|" + (state.range ? state.range.from + "|" + state.range.to : "");
+  var same = renderContent.lastKey === key;
+  renderContent.lastKey = key;
+  var boxes = same ? Array.prototype.map.call(document.querySelectorAll("#content .dw-scroll"), function (b) {
+    return [b.scrollTop, b.scrollLeft];
+  }) : [];
+  var pageY = window.scrollY, pageX = window.scrollX;
+  var focusRow = document.activeElement && document.activeElement.closest && document.activeElement.closest("#content [data-row]");
+  var focusId = focusRow ? focusRow.getAttribute("data-row") : null;
+
   $("content").innerHTML = html;
+
+  if (!same) return;
+  Array.prototype.forEach.call(document.querySelectorAll("#content .dw-scroll"), function (b, i) {
+    if (boxes[i]) { b.scrollTop = boxes[i][0]; b.scrollLeft = boxes[i][1]; }
+  });
+  window.scrollTo(pageX, pageY);
+  // keep keyboard focus on the name that was clicked, without scrolling to it
+  if (focusId) {
+    var rows = document.querySelectorAll("#content [data-row]");
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].getAttribute("data-row") === focusId && rows[i].offsetParent) {
+        var btn = rows[i].querySelector(".dw-name") || rows[i];
+        if (btn.focus) btn.focus({ preventScroll: true });
+        break;
+      }
+    }
+  }
 }
 
 function renderAll() {
@@ -933,17 +1041,53 @@ document.querySelector(".dw-views").addEventListener("click", function (e) {
   renderContent();
 });
 $("content").addEventListener("click", function (e) {
+  if (e.target.closest("[data-back]")) return closePerson();
   var g = e.target.closest("[data-goto]");
   if (g) { var iso = g.getAttribute("data-goto"); state.view = "team"; return setRange(iso, iso); }
+  var pb = e.target.closest("[data-person]");
+  if (pb) return openPerson(pb.getAttribute("data-person"));
   var s = e.target.closest("[data-sort]");
   if (s) { state.sort = s.getAttribute("data-sort"); renderContent(); return; }
   var row = e.target.closest("[data-row]");
   if (row) {
     var id = row.getAttribute("data-row");
-    state.open[id] = !state.open[id];
-    renderContent();
+    openPerson(id.slice(id.indexOf("|") + 1)); // row ids are "date|PERSON" or "p|PERSON"
   }
 });
+
+// A person's page has its own link (#person=NAME), so Back in the browser returns to the list.
+var listScroll = null;
+function personFromHash() {
+  var m = /^#person=(.+)$/.exec(location.hash);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch (_) { return null; }
+}
+function openPerson(key) {
+  listScroll = { y: window.scrollY, boxes: Array.prototype.map.call(document.querySelectorAll("#content .dw-scroll"), function (b) { return [b.scrollTop, b.scrollLeft]; }) };
+  location.hash = "person=" + encodeURIComponent(key);
+}
+function closePerson() {
+  if (listScroll) history.back();   // came from the list in this tab: go back to it
+  else location.hash = "";
+}
+window.addEventListener("hashchange", function () {
+  var key = personFromHash();
+  if (key === state.person) return;
+  state.person = key;
+  state.cal.open = false;
+  renderAll();
+  if (key) { window.scrollTo(0, 0); return; }
+  // back on the list: return to where it was
+  if (listScroll) {
+    var saved = listScroll;
+    Array.prototype.forEach.call(document.querySelectorAll("#content .dw-scroll"), function (b, i) {
+      if (saved.boxes[i]) { b.scrollTop = saved.boxes[i][0]; b.scrollLeft = saved.boxes[i][1]; }
+    });
+    window.scrollTo(0, saved.y);
+  }
+  listScroll = null;
+});
+state.person = personFromHash();
 $("search").addEventListener("input", function (e) { state.query = e.target.value; renderContent(); });
 $("typeFilter").addEventListener("change", function (e) { state.typeFilter = e.target.value; renderContent(); });
 $("onlyFlagged").addEventListener("change", function (e) { state.onlyFlagged = e.target.checked; renderContent(); });
