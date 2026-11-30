@@ -274,18 +274,15 @@ a.dlink:hover{color:var(--red)}
       <section class="panel"><h2>Visits over time</h2><div class="chart-box"><canvas id="cVisit" aria-label="Visits per week"></canvas></div><div class="empty" id="cVisitEmpty" hidden>No visits logged for this distributor yet.</div></section>
     </div>
     <section class="panel" id="dSubs" hidden>
-      <h2>Primary billing and sub stockist stock</h2>
-      <div class="chart-box tall"><canvas id="cSuper" aria-label="Super stockist primary billing and sub stockist stock by date"></canvas></div>
-      <div class="empty" id="cSuperEmpty" hidden>No primary billing or sub stockist stock reports yet.</div>
+      <h2>Super stockist and sub stockist stock</h2>
+      <div class="chart-box tall"><canvas id="cSuper" aria-label="Super stockist stock and sub stockist stock by date"></canvas></div>
+      <div class="empty" id="cSuperEmpty" hidden>No stock reports for this super stockist or its sub stockists yet.</div>
       <h2 style="font-size:16px">Sub stockists</h2>
       <div class="tbl-wrap"><table id="dSubT"></table></div>
     </section>
     <section class="panel"><h2>Item-wise stock over time</h2><div class="chart-box tall"><canvas id="cItems" aria-label="Item-wise stock CBox by report date"></canvas></div><div class="empty" id="cItemsEmpty" hidden>No stock reports for this distributor yet.</div></section>
     <section class="panel"><h2>Item-wise stock by date</h2><div class="tbl-wrap"><table id="dItems"></table></div></section>
-    <div class="grid2">
-      <section class="panel"><h2>Primary billing</h2><div class="tbl-wrap"><table id="dBill"></table></div></section>
-      <section class="panel"><h2>Visit log</h2><div class="tbl-wrap"><table id="dVisit"></table></div></section>
-    </div>
+    <section class="panel"><h2>Visit log</h2><div class="tbl-wrap"><table id="dVisit"></table></div></section>
   </div>
 
   <div class="view" id="group" hidden style="flex-direction:column;gap:18px"></div>
@@ -300,7 +297,7 @@ const SHEET_ID="1N4lDmdDFRe-Fz4zCY_AbFSZugd3JkUMEJLJfIfAqCHY";
    The Apps Script URL is set there (or in the DISTRIBUTION_API_URL setting in Vercel), not in this page. */
 const API_URL="/api/distribution";
 const SERVER="Google Sheets", TOOL="get_values";
-const RANGES={dist:"Distributor_View!A1:F",stock:"Stock_Report!A1:AA",bill:"Primary_Billing!A1:D",visit:"Visit_Log!A1:G",map:"Region_Map!A1:C"};
+const RANGES={dist:"Distributor_View!A1:F",stock:"Stock_Report!A1:AA",visit:"Visit_Log!A1:G",map:"Region_Map!A1:C"};
 
 /* No data is stored in this page: everything comes from the Google Sheet. */
 const SNAP={dist:[],stock:[],bill:[],visit:[],map:[]};
@@ -349,7 +346,7 @@ function build(raw){
     const a=iD<0?0:iD,b=iN<0?16:iN,c=iC<0?25:iC,v=iV<0?26:iV,p=iP<0?22:iP;
     for(const r of st.slice(1)){const d=parseDate(r[a]);const n=txt(r[b]);if(!d||!n)continue;D.stock.push({d,k:key(n),prod:txt(r[p])||"Unknown item",cbox:num(r[c]),val:num(r[v])});}
   }
-  for(const r of (raw.bill||[]).slice(1)){const d=parseDate(r[0]);const n=txt(r[1]);if(!d||!n)continue;D.bill.push({d,k:key(n),cbox:num(r[2]),amt:num(r[3])});}
+  // Primary billing is no longer shown, so the Primary_Billing tab isn't read.
   for(const r of (raw.visit||[]).slice(1)){const d=parseDate(r[0]);const n=txt(r[1]);if(!d||!n)continue;D.visit.push({d,k:key(n),sales:txt(r[2]),purpose:key(r[3]),outlets:num(r[4]),cbox:num(r[5]),stock:key(r[6])==="true"});}
   return D;
 }
@@ -399,7 +396,6 @@ function compute(){
   for(const s of data.stock){const L=latest.get(s.k);if(L&&s.d.getTime()===L.d.getTime()){L.cbox+=s.cbox;L.val+=s.val;}}
   const rows=dists.map(x=>({x,stock:latest.get(x.k)||null,pc:0,pa:0,v:0,r:0,sold:0,outlets:0,last:null}));
   const R=new Map(rows.map(o=>[o.x.k,o]));
-  for(const b of data.bill){const o=R.get(b.k);if(o&&inRange(b.d)){o.pc+=b.cbox;o.pa+=b.amt;}}
   const salesAgg=new Map();
   for(const v of data.visit){
     const o=R.get(v.k);if(!o)continue;
@@ -468,12 +464,11 @@ function render(){
     kpi("Stockists",n(d=>d.st),"","network")+
     kpi("Sub stockists",n(d=>d.sub),"","network")+
     kpi("Stock in hand",n(d=>d.cbox),"CBox, "+reported+" of "+C.rows.length+" reported")+
-    kpi("Primary supplied",n(d=>d.pc),"CBox, "+rupees(sum(C.districts,d=>d.pa)))+
     kpi("Non-retailing visits",n(d=>d.v),$("fFrom").value?days+" day period":"all time","field")+
     kpi("Retailing visits",n(d=>d.r),totalTrips+" trips in all","field")+
     kpi("CBox sold retailing",n(d=>d.sold),"","field");
 
-  {const ks=new Set(C.rows.map(o=>o.x.k));mtdPanel("oMtd",{keys:ks,bills:data.bill.filter(b=>ks.has(b.k)),visits:data.visit.filter(v=>ks.has(v.k))});}
+  {const ks=new Set(C.rows.map(o=>o.x.k));mtdPanel("oMtd",{keys:ks,visits:data.visit.filter(v=>ks.has(v.k))});}
   const byStock=C.districts.slice().sort((a,b)=>b.cbox-a.cbox);
   const qS=key($("sStock").value),qV=key($("sVisit").value),qD=key($("sDistrict").value),qP=key($("sSales").value);
   const lim=(a,n)=>n?a.slice(0,n):a;
@@ -493,9 +488,8 @@ function render(){
     {k:"ss",h:"Super",num:1,f:r=>nc(r.ss)},{k:"st",h:"Stockists",num:1,f:r=>nc(r.st)},{k:"sub",h:"Sub",num:1,f:r=>nc(r.sub)},
     {k:"total",h:"Total",num:1,f:r=>nc(r.total)},
     {k:"cbox",h:"Stock CBox",num:1,f:r=>nc(r.cbox)},{k:"val",h:"Stock value",num:1,f:r=>rupees(r.val)},
-    {k:"pc",h:"Primary CBox",num:1,f:r=>nc(r.pc)},{k:"pa",h:"Primary amount",num:1,f:r=>rupees(r.pa)},
     {k:"v",h:"Non-retailing visits",num:1,f:r=>nc(r.v)},{k:"r",h:"Retailing",num:1,f:r=>nc(r.r)},{k:"sold",h:"CBox sold",num:1,f:r=>nc(r.sold)}
-  ],RR,["Total","",rm(r=>r.nd),rm(r=>r.ss),rm(r=>r.st),rm(r=>r.sub),rm(r=>r.total),rm(r=>r.cbox),rupees(sum(RR,r=>r.val)),rm(r=>r.pc),rupees(sum(RR,r=>r.pa)),rm(r=>r.v),rm(r=>r.r),rm(r=>r.sold)]);
+  ],RR,["Total","",rm(r=>r.nd),rm(r=>r.ss),rm(r=>r.st),rm(r=>r.sub),rm(r=>r.total),rm(r=>r.cbox),rupees(sum(RR,r=>r.val)),rm(r=>r.v),rm(r=>r.r),rm(r=>r.sold)]);
   const DT=C.districts.filter(r=>like(r.district,qD)||like(r.region,qD)||like(r.state,qD));
   const m=(f)=>fmtN.format(sum(DT,f));
   table("tDistrict",[
@@ -505,9 +499,8 @@ function render(){
     {k:"ss",h:"Super",num:1,f:r=>nc(r.ss)},{k:"st",h:"Stockists",num:1,f:r=>nc(r.st)},{k:"sub",h:"Sub",num:1,f:r=>nc(r.sub)},
     {k:"total",h:"Total",num:1,f:r=>nc(r.total)},
     {k:"cbox",h:"Stock CBox",num:1,f:r=>nc(r.cbox)},{k:"val",h:"Stock value",num:1,f:r=>rupees(r.val)},
-    {k:"pc",h:"Primary CBox",num:1,f:r=>nc(r.pc)},{k:"pa",h:"Primary amount",num:1,f:r=>rupees(r.pa)},
     {k:"v",h:"Non-retailing visits",num:1,f:r=>nc(r.v)},{k:"r",h:"Retailing",num:1,f:r=>nc(r.r)},{k:"sold",h:"CBox sold",num:1,f:r=>nc(r.sold)}
-  ],DT,["Total","","",m(d=>d.ss),m(d=>d.st),m(d=>d.sub),m(d=>d.total),m(d=>d.cbox),rupees(sum(DT,d=>d.val)),m(d=>d.pc),rupees(sum(DT,d=>d.pa)),m(d=>d.v),m(d=>d.r),m(d=>d.sold)]);
+  ],DT,["Total","","",m(d=>d.ss),m(d=>d.st),m(d=>d.sub),m(d=>d.total),m(d=>d.cbox),rupees(sum(DT,d=>d.val)),m(d=>d.v),m(d=>d.r),m(d=>d.sold)]);
 
   table("tSales",[
     {k:"sales",h:"Salesperson",f:r=>r.sales==="Not set"?esc(r.sales):'<a class="dlink" href="#'+gslug("sales",r.sales)+'">'+esc(r.sales)+'</a>'},
@@ -526,7 +519,6 @@ function render(){
     {k:"sales",h:"Salesperson",sort:o=>o.x.sales,f:o=>o.x.sales?'<a class="dlink" href="#'+gslug("sales",o.x.sales)+'">'+esc(o.x.sales)+'</a>':""},
     {k:"cbox",h:"Stock CBox",num:1,sort:o=>o.stock?o.stock.cbox:null,f:o=>o.stock?nc(o.stock.cbox):'<span class="flag bad">No report</span>'},
     {k:"sdate",h:"Stock date",sort:o=>o.stock?o.stock.d.getTime():null,f:o=>o.stock?fmtD(o.stock.d):""},
-    {k:"pc",h:"Primary CBox",num:1,sort:o=>o.pc,f:o=>nc(o.pc)},
     {k:"v",h:"Non-retailing visits",num:1,sort:o=>o.v,f:o=>nc(o.v)},
     {k:"r",h:"Retailing",num:1,sort:o=>o.r,f:o=>nc(o.r)},
     {k:"sold",h:"CBox sold",num:1,sort:o=>o.sold,f:o=>nc(o.sold)},
@@ -630,9 +622,8 @@ function renderDetail(x){
   const P=period();
   const stockAll=data.stock.filter(s=>s.k===x.k&&s.d<=P.to);
   const stock=stockAll.filter(s=>s.d>=P.from);
-  const billsAll=data.bill.filter(b=>b.k===x.k).sort((a,b)=>b.d-a.d);
   const visitsAll=data.visit.filter(v=>v.k===x.k).sort((a,b)=>b.d-a.d);
-  const bills=billsAll.filter(b=>P.in(b.d)),visits=visitsAll.filter(v=>P.in(v.d));
+  const visits=visitsAll.filter(v=>P.in(v.d));
   const ltT=stockAll.length?Math.max(...stockAll.map(s=>s.d.getTime())):null;
   const ltC=ltT?stockAll.filter(s=>s.d.getTime()===ltT).reduce((a,s)=>a+s.cbox,0):0;
   const subs=data.dist.filter(d=>key(d.super)===x.k);
@@ -661,13 +652,12 @@ function renderDetail(x){
 
   $("dKpis").innerHTML=
     kpi("Stock in hand",ltT?nc(ltC):"No report",ltT?"CBox on "+fmtD(new Date(ltT)):"")+
-    kpi("Primary supplied",nc(bills.reduce((a,b)=>a+b.cbox,0)),"CBox, "+rupees(bills.reduce((a,b)=>a+b.amt,0))+", "+P.label)+
     kpi("Non-retailing visits",nc(visits.length-retail.length),P.label,"field")+
     kpi("Retailing visits",nc(retail.length),P.label,"field")+
     kpi("CBox sold retailing",nc(retail.reduce((a,v)=>a+v.cbox,0)),nc(visits.reduce((a,v)=>a+v.outlets,0))+" outlets covered","field")+
     kpi("Last visit",lastVisit?fmtD(lastVisit):"Never",lastVisit?ago+" days ago":"","field");
 
-  mtdPanel("dMtd",{keys:new Set([x.k]),bills:billsAll,visits:visitsAll});
+  mtdPanel("dMtd",{keys:new Set([x.k]),visits:visitsAll});
   // charts
   const labels=dates.map(t=>shortD(new Date(t)));
   $("cStockEmpty").textContent=P.all?"No stock reports for this distributor yet.":"No stock reports in this period.";$("cItemsEmpty").textContent=$("cStockEmpty").textContent;$("cVisitEmpty").textContent=P.all?"No visits logged for this distributor yet.":"No visits in this period.";
@@ -698,21 +688,19 @@ function renderDetail(x){
       options:baseOpts("Trips",{scales:{x:{grid:{color:"#F2EAEA"},ticks:{color:"#6F6767"}},y:{beginAtZero:true,ticks:{precision:0,color:"#6F6767"},grid:{color:"#F2EAEA"},title:{display:true,text:"Trips",color:"#6F6767"}},
         y1:{position:"right",beginAtZero:true,grid:{drawOnChartArea:false},ticks:{color:"#6F6767"},title:{display:true,text:"CBox sold",color:"#6F6767"}}}})});
   }
-  // super stockist: primary billing, own stock and sub stockist stock in one chart
+  // super stockist: own stock and sub stockist stock in one chart
   const isSuper=key(x.type)==="super stockist"||subs.length>0;
   $("dSubs").hidden=!isSuper;
   if(isSuper){
     const subK=new Set(subs.map(s=>s.k));
     const subStock=new Map();
     for(const s of data.stock){if(!subK.has(s.k)||!P.in(s.d))continue;const m=subStock.get(s.k)||new Map();const t=s.d.getTime();m.set(t,(m.get(t)||0)+s.cbox);subStock.set(s.k,m);}
-    const billByDate=new Map();for(const b of bills){const t=b.d.getTime();billByDate.set(t,(billByDate.get(t)||0)+b.cbox);}
     const ownByDate=new Map();dates.forEach((t,i)=>ownByDate.set(t,totC[i]));
-    const all=[...new Set([...billByDate.keys(),...ownByDate.keys(),...[...subStock.values()].flatMap(m=>[...m.keys()])])].sort((a,b)=>a-b);
+    const all=[...new Set([...ownByDate.keys(),...[...subStock.values()].flatMap(m=>[...m.keys()])])].sort((a,b)=>a-b);
     const asOf=(m,t)=>{let best=null;for(const tt of m.keys())if(tt<=t&&(best==null||tt>best))best=tt;return best==null?null:m.get(best);};
     $("cSuperEmpty").hidden=!!all.length;$("cSuper").parentNode.hidden=!all.length;
     if(all.length){
       const ds=[
-        {label:"Primary billing to "+x.name+" (CBox)",data:all.map(t=>billByDate.has(t)?billByDate.get(t):null),spanGaps:true,borderColor:"#BF0006",backgroundColor:"#BF0006",borderWidth:3,pointRadius:5,pointStyle:"rectRot",tension:.15},
         {label:x.name+" stock (CBox)",data:all.map(t=>ownByDate.has(t)?ownByDate.get(t):null),spanGaps:true,borderColor:"#C9973F",backgroundColor:"#C9973F",borderWidth:2.5,pointRadius:4,tension:.2}
       ];
       if(subs.length>1)ds.push({label:"All sub stockists stock (CBox)",data:all.map(t=>{let s=0,any=false;for(const m of subStock.values()){const v=asOf(m,t);if(v!=null){s+=v;any=true;}}return any?s:null;}),spanGaps:true,borderColor:"#302E2E",backgroundColor:"#302E2E",borderWidth:2.5,borderDash:[6,4],pointRadius:3,tension:.2});
@@ -736,7 +724,6 @@ function renderDetail(x){
     prods.map(p=>'<tr><td>'+esc(p)+'</td>'+dDesc.map(t=>'<td class="num">'+(pm.has(p+"|"+t)?nc(pm.get(p+"|"+t)):'<span class="dim">-</span>')+'</td>').join("")+'</tr>').join("")+
     '</tbody><tfoot><tr><td>Total</td>'+dDesc.map(t=>'<td class="num">'+nc(totC[dates.indexOf(t)])+'</td>').join("")+'</tr></tfoot>'
     :'<tbody><tr><td class="dim">No stock reports for this distributor yet.</td></tr></tbody>';
-  simpleTable("dBill",[{h:"Date",f:b=>fmtD(b.d)},{h:"CBox",num:1,f:b=>nc(b.cbox)},{h:"Amount",num:1,f:b=>rupees(b.amt)}],bills,"No primary billing entered for this party.");
   simpleTable("dVisit",[{h:"Date",f:v=>fmtD(v.d)},{h:"Salesperson",f:v=>esc(v.sales)},{h:"Purpose",f:v=>v.purpose==="retailing"?'<span class="flag warn">Retailing</span>':'<span class="flag ok">Non-retailing</span>'},
     {h:"Outlets",num:1,f:v=>nc(v.outlets)},{h:"CBox sold",num:1,f:v=>nc(v.cbox)},{h:"Stock collected",f:v=>v.stock?"Yes":"No"}],visits,"No visits logged for this distributor.");
 }
@@ -760,7 +747,7 @@ function distStats(x){
   const onLt=lt?st.filter(s=>s.d.getTime()===lt.getTime()):[];const cbox=lt?onLt.reduce((a,s)=>a+s.cbox,0):null;const val=onLt.reduce((a,s)=>a+s.val,0);
   let last=null;for(const v of data.visit)if(v.k===x.k&&v.d<=P.to&&(!last||v.d>last))last=v.d;
   const vs=data.visit.filter(v=>v.k===x.k&&P.in(v.d));
-  return {x,lt,cbox,val,pc:data.bill.filter(b=>b.k===x.k&&P.in(b.d)).reduce((a,b)=>a+b.cbox,0),v:vs.filter(v=>v.purpose!=="retailing").length,r:vs.filter(v=>v.purpose==="retailing").length,sold:vs.filter(v=>v.purpose==="retailing").reduce((a,v)=>a+v.cbox,0),last};
+  return {x,lt,cbox,val,v:vs.filter(v=>v.purpose!=="retailing").length,r:vs.filter(v=>v.purpose==="retailing").length,sold:vs.filter(v=>v.purpose==="retailing").reduce((a,v)=>a+v.cbox,0),last};
 }
 function renderGroup(kind,name){
   const nc=v=>fmtN.format(v);
@@ -768,8 +755,7 @@ function renderGroup(kind,name){
   const keys=new Set(dists.map(d=>d.k));
   const P=period();
   const visitsAll=data.visit.filter(v=>kind!=="sales"?keys.has(v.k):(v.sales===name||(!v.sales&&keys.has(v.k)))).sort((a,b)=>b.d-a.d);
-  const billsAll=data.bill.filter(b=>keys.has(b.k));
-  const visits=visitsAll.filter(v=>P.in(v.d)),bills=billsAll.filter(b=>P.in(b.d));
+  const visits=visitsAll.filter(v=>P.in(v.d));
   const SA=asOfSeries(keys);
   const upTo=SA.pts.filter(p=>p.t<=P.to.getTime());
   const lastPt=upTo.length?upTo[upTo.length-1]:null;
@@ -796,8 +782,7 @@ function renderGroup(kind,name){
       '</dl></section>'+
     '<section class="kpis">'+
       kpi("Stock in hand",lastPt?nc(lastPt.c):"No report",lastPt?"CBox, latest reports as of "+fmtD(new Date(lastPt.t)):"")+
-      kpi("Primary supplied",nc(bills.reduce((a,b)=>a+b.cbox,0)),"CBox, "+rupees(bills.reduce((a,b)=>a+b.amt,0))+", "+P.label)+
-      kpi("Non-retailing visits",nc(visits.length-retail.length),P.label,"field")+
+        kpi("Non-retailing visits",nc(visits.length-retail.length),P.label,"field")+
       kpi("Retailing visits",nc(retail.length),P.label,"field")+
       kpi("CBox sold retailing",nc(retail.reduce((a,v)=>a+v.cbox,0)),nc(visits.reduce((a,v)=>a+v.outlets,0))+" outlets covered","field")+
       kpi("Last visit",lastVisit?fmtD(lastVisit):"Never",lastVisit?Math.round((P.to-lastVisit)/864e5)+" days ago":"","field")+
@@ -815,7 +800,7 @@ function renderGroup(kind,name){
     '</div>'+
     '<section class="panel"><h2>Visit log</h2><div class="tbl-wrap"><table id="gVisitT"></table></div></section>';
 
-  mtdPanel("gMtd",{keys,bills:billsAll,visits:visitsAll});
+  mtdPanel("gMtd",{keys,visits:visitsAll});
   if(S.dates.length){
     const labels=S.dates.map(t=>shortD(new Date(t)));
     mkChart("gStock",{type:"line",data:{labels,datasets:[
@@ -844,7 +829,7 @@ function renderGroup(kind,name){
     {h:kind==="district"?"Salesperson":"District",f:o=>kind==="district"?(o.x.sales?'<a class="dlink" href="#'+gslug("sales",o.x.sales)+'">'+esc(o.x.sales)+'</a>':""):'<a class="dlink" href="#'+gslug("district",o.x.district)+'">'+esc(o.x.district)+'</a>'},
     {h:"Stock CBox",num:1,f:o=>o.lt?nc(o.cbox):'<span class="flag bad">No report</span>'},
     {h:"Stock date",f:o=>o.lt?fmtD(o.lt):""},
-    {h:"Primary CBox",num:1,f:o=>nc(o.pc)},{h:"Non-retailing visits",num:1,f:o=>nc(o.v)},{h:"Retailing",num:1,f:o=>nc(o.r)},{h:"CBox sold",num:1,f:o=>nc(o.sold)},
+    {h:"Non-retailing visits",num:1,f:o=>nc(o.v)},{h:"Retailing",num:1,f:o=>nc(o.r)},{h:"CBox sold",num:1,f:o=>nc(o.sold)},
     {h:"Last visit",f:o=>{if(!o.last)return '<span class="flag bad">Not visited</span>';const ago=Math.round((today-o.last)/864e5);return fmtD(o.last)+' <span class="flag '+(ago>7?"warn":"ok")+'">'+ago+'d</span>';}}
   ],rows,"No distributors.");
   // split table
@@ -870,17 +855,18 @@ function renderGroup(kind,name){
     {h:"Outlets",num:1,f:v=>nc(v.outlets)},{h:"CBox sold",num:1,f:v=>nc(v.cbox)},{h:"Stock collected",f:v=>v.stock?"Yes":"No"}],visits,"No visits logged yet.");
 }
 /* ---------- month by month, from the 1st to a chosen day ---------- */
-const MTD={day:15,metric:"pc",months:12};
+const MTD={day:15,metric:"stock",months:12};
 try{const s=JSON.parse(localStorage.getItem("tk-dash-mtd")||"null");if(s)Object.assign(MTD,s);}catch(e){}
 if(MTD.months!==6&&MTD.months!==12)MTD.months=12;
-const MTD_METRICS={pc:"Primary sales (CBox)",pa:"Primary sales (₹)",v:"Non-retailing visits",r:"Retailing visits",sold:"CBox sold retailing",stock:"Stock in hand (CBox)"};
+if(MTD.metric==="pc"||MTD.metric==="pa")MTD.metric="stock"; // primary sales options were removed
+const MTD_METRICS={stock:"Stock in hand (CBox)",v:"Non-retailing visits",r:"Retailing visits",sold:"CBox sold retailing"};
 const MTDCTX={};
 const MON3=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 function ord(n){const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
 const dayText=d=>d>=31?"month end":ord(d);
 function mtdData(ctx){
   const st=data.stock.filter(s=>ctx.keys.has(s.k));
-  const all=[...ctx.bills.map(b=>b.d),...ctx.visits.map(v=>v.d),...st.map(s=>s.d)];
+  const all=[...ctx.visits.map(v=>v.d),...st.map(s=>s.d)];
   if(!all.length)return null;
   let first=new Date(Math.min(...all.map(d=>d.getTime())));first=new Date(first.getFullYear(),first.getMonth(),1);
   const months=[];for(let d=new Date(today.getFullYear(),today.getMonth(),1);d>=first;d=new Date(d.getFullYear(),d.getMonth()-1,1))months.unshift(d);
@@ -892,8 +878,7 @@ function mtdData(ctx){
     let end=new Date(y,mo,Math.min(MTD.day,last));const partial=end>today;if(partial)end=new Date(today);
     const inR=d=>d>=m&&d<=end;
     let val=0,has=false;
-    if(MTD.metric==="pc"||MTD.metric==="pa"){for(const b of ctx.bills)if(inR(b.d))val+=MTD.metric==="pc"?b.cbox:b.amt;has=true;}
-    else if(MTD.metric==="stock"){const e=end.getTime();for(const mp of per.values()){let best=null;for(const t of mp.keys())if(t<=e&&(best==null||t>best))best=t;if(best!=null){val+=mp.get(best);has=true;}}}
+    if(MTD.metric==="stock"){const e=end.getTime();for(const mp of per.values()){let best=null;for(const t of mp.keys())if(t<=e&&(best==null||t>best))best=t;if(best!=null){val+=mp.get(best);has=true;}}}
     else{for(const v of ctx.visits){if(!inR(v.d))continue;const r=v.purpose==="retailing";if(MTD.metric==="v"&&!r)val++;else if(MTD.metric==="r"&&r)val++;else if(MTD.metric==="sold"&&r)val+=v.cbox;}has=true;}
     return {m,end,partial,val:has?val:null};
   });
@@ -913,7 +898,7 @@ function mtdPanel(id,ctx){
   const S=mtdData(ctx);
   if(!S){el.insertAdjacentHTML("beforeend",'<div class="empty">No billing, visits or stock reports yet.</div>');return;}
   el.insertAdjacentHTML("beforeend",'<div class="chart-box"><canvas id="'+id+'C" aria-label="'+esc(MTD_METRICS[MTD.metric])+' from the 1st to the '+dayText(MTD.day)+' of each month"></canvas></div>');
-  const isRs=MTD.metric==="pa";
+  const isRs=false; // no rupee metrics left in this chart
   const f=v=>v==null?"No report":(isRs?rupees(v):fmtN.format(v));
   mkChart(id+"C",{type:"bar",data:{labels:S.map(p=>MON3[p.m.getMonth()]+" "+String(p.m.getFullYear()).slice(2)+(p.partial?" (so far)":"")),
     datasets:[{label:MTD_METRICS[MTD.metric],data:S.map(p=>p.val),backgroundColor:S.map(p=>p.partial?"#C9973F":"#BF0006"),borderRadius:4,maxBarThickness:46}]},
