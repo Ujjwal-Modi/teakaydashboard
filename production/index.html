@@ -208,15 +208,11 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 <header class="tk-band">
   <div class="tk-band-in">
     <img class="tk-logo" src="/portal/teakay-logo.jpg" alt="Teakay">
-    <div class="tk-band-t"><h1 class="tk-title">Production Dashboard</h1><p class="tk-band-sub">Plant wastage, utilities and manpower against standards, read live from the Production sheet</p></div>
+    <div class="tk-band-t"><h1 class="tk-title">Production Dashboard</h1></div>
   </div>
 </header>
 <div id="dash-root">
 <div class="tk">
-<header class="tk-head" id="top">
-  <p class="tk-take"><b data-draw="over" data-source="wrapper_cube broken_cube gas_cube elec_cube manpower_cube">—</b> of <b data-draw="checked" data-source="wrapper_cube broken_cube gas_cube elec_cube manpower_cube">—</b> standards are above limit for this selection (wrapper, laddi, shrink, broken, gas, electricity, manpower). Red is above standard, green is at or below.</p>
-  
-</header>
 
 <div class="tk-filters" id="filters">
   <div class="tk-f"><span>Dates</span><button type="button" class="tk-cal-btn tk-cal-top" data-chart="" aria-haspopup="dialog">All dates</button></div>
@@ -256,7 +252,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   <div class="tk-grid">
     <article class="tk-card" id="ov-wrapper">
       <h2 class="tk-h">Wrapper, laddi &amp; shrink variance %, day wise</h2>
-      <p class="tk-note">Variance in % = Wastage in % − wastage % allowed (3%), as in the sheet. Wastage in % = (actual − consumption as per standard) ÷ consumption as per standard. Red above 0, green at or below.</p>
       <div class="tk-seg" role="group" aria-label="Material">
       <button type="button" class="tk-seg-b" data-seg-group="mat-ov_wrap" data-seg="w" aria-pressed="true">Wrapper</button>
       <button type="button" class="tk-seg-b" data-seg-group="mat-ov_wrap" data-seg="l" aria-pressed="false">Laddi</button>
@@ -268,19 +263,16 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
     </article>
     <article class="tk-card" id="ov-broken">
       <h2 class="tk-h">Broken %, day wise</h2>
-      <p class="tk-note">Broken kg over production kg. Red bars are above the <span data-draw="limit" data-limit="broken" data-dec="0">—</span>% limit (dashed).</p>
       <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="ov_broken" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="ov_broken_week" data-draw="copt" data-dim="week" data-p="ov_broken_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="ov_broken_shift" data-draw="copt" data-dim="shift" data-p="ov_broken_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="ov_broken_sku" data-draw="copt" data-dim="sku" data-p="ov_broken_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="ov_broken">Clear</button></div>
       <div class="tk-chart" data-chart="ov_broken" data-draw="bars" data-source="broken_cube" data-fields="broken_pct" data-target="@broken" data-unit="%"></div>
     </article>
     <article class="tk-card" id="ov-gas">
       <h2 class="tk-h">Gas per MT vs std, day wise</h2>
-      <p class="tk-note">Dashed tick is the day's standard.</p>
       <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="ov_gas" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="ov_gas_week" data-draw="copt" data-dim="week" data-p="ov_gas_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="ov_gas_shift" data-draw="copt" data-dim="shift" data-p="ov_gas_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="ov_gas_sku" data-draw="copt" data-dim="sku" data-p="ov_gas_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="ov_gas">Clear</button></div>
       <div class="tk-chart" data-chart="ov_gas" data-draw="bars" data-source="gas_cube" data-fields="per_mt" data-target="std"></div>
     </article>
     <article class="tk-card" id="ov-elec">
       <h2 class="tk-h">Electricity units per MT vs std, day wise</h2>
-      <p class="tk-note">Dashed tick is the day's standard.</p>
       <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="ov_elec" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="ov_elec_week" data-draw="copt" data-dim="week" data-p="ov_elec_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="ov_elec_shift" data-draw="copt" data-dim="shift" data-p="ov_elec_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="ov_elec_sku" data-draw="copt" data-dim="sku" data-p="ov_elec_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="ov_elec">Clear</button></div>
       <div class="tk-chart" data-chart="ov_elec" data-draw="bars" data-source="elec_cube" data-fields="per_mt" data-target="std"></div>
     </article>
@@ -298,7 +290,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   <div class="tk-grid">
     <article class="tk-card" id="w-day">
       <h2 class="tk-h">Variance in %, day wise</h2>
-      <p class="tk-note">Variance in % = Wastage in % − wastage % allowed (3%), as in the sheet. Wastage in % = (actual − consumption as per standard) ÷ consumption as per standard. Red above 0, green at or below.</p>
       <div class="tk-seg" role="group" aria-label="Material">
       <button type="button" class="tk-seg-b" data-seg-group="mat-w_day" data-seg="w" aria-pressed="true">Wrapper</button>
       <button type="button" class="tk-seg-b" data-seg-group="mat-w_day" data-seg="l" aria-pressed="false">Laddi</button>
@@ -310,7 +301,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
     </article>
     <article class="tk-card" id="w-month">
       <h2 class="tk-h">Variance in %, month wise</h2>
-      <p class="tk-note">Every month in the sheet, for the shift, SKU and incharge chosen.</p>
       <div class="tk-seg" role="group" aria-label="Material">
       <button type="button" class="tk-seg-b" data-seg-group="mat-w_month" data-seg="w" aria-pressed="true">Wrapper</button>
       <button type="button" class="tk-seg-b" data-seg-group="mat-w_month" data-seg="l" aria-pressed="false">Laddi</button>
@@ -322,20 +312,17 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
     </article>
     <article class="tk-card" id="b-day">
       <h2 class="tk-h">Broken %, day wise</h2>
-      <p class="tk-note">Red above the <span data-draw="limit" data-limit="broken" data-dec="0">—</span>% limit, green below.</p>
       <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="b_day" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="b_day_week" data-draw="copt" data-dim="week" data-p="b_day_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="b_day_shift" data-draw="copt" data-dim="shift" data-p="b_day_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="b_day_sku" data-draw="copt" data-dim="sku" data-p="b_day_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="b_day">Clear</button></div>
       <div class="tk-chart" data-chart="b_day" data-draw="bars" data-source="broken_cube" data-fields="broken_pct" data-target="@broken" data-unit="%"></div>
     </article>
     <article class="tk-card" id="b-month">
       <h2 class="tk-h">Broken %, month wise</h2>
-      <p class="tk-note">Every month in the sheet, for the shift, SKU and incharge chosen.</p>
       <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="b_month" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="b_month_week" data-draw="copt" data-dim="week" data-p="b_month_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="b_month_shift" data-draw="copt" data-dim="shift" data-p="b_month_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="b_month_sku" data-draw="copt" data-dim="sku" data-p="b_month_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="b_month">Clear</button></div>
       <div class="tk-chart" data-chart="b_month" data-draw="bars" data-grain="month" data-source="broken_cube" data-fields="broken_pct" data-target="@broken" data-unit="%"></div>
     </article>
   </div>
   <article class="tk-card tk-wide" id="b-stage">
     <h2 class="tk-h">Broken by stage</h2>
-    <p class="tk-note">Broken kg at each stage, and as % of production kg.</p>
     <div class="tk-tiles tk-tiles-in">
 <div class="tk-tile"><div class="tk-lbl">Oven</div><div class="tk-big"><span data-draw="kpi" data-source="broken_cube" data-field="b_oven" data-dec="2">—</span><small>kg</small></div><div class="tk-sub"><span data-draw="kpi" data-source="broken_cube" data-field="b_oven_pct" data-dec="2">—</span>% of production</div></div>
 <div class="tk-tile"><div class="tk-lbl">Stacker</div><div class="tk-big"><span data-draw="kpi" data-source="broken_cube" data-field="b_stacker" data-dec="2">—</span><small>kg</small></div><div class="tk-sub"><span data-draw="kpi" data-source="broken_cube" data-field="b_stacker_pct" data-dec="2">—</span>% of production</div></div>
@@ -348,7 +335,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </article>
   <article class="tk-card tk-wide" id="m-wrap">
     <h2 class="tk-h">Machine-wise wrapper wastage</h2>
-    <p class="tk-note">From the Machine wise Wrapper Wastage tab, as entered for M-1 to M-5.</p>
     <div class="tk-tiles tk-tiles-in">
 <div class="tk-tile"><div class="tk-lbl">M-1</div><div class="tk-big"><span data-draw="kpi" data-source="machine_cube" data-field="m1" data-dec="2">—</span></div></div>
 <div class="tk-tile"><div class="tk-lbl">M-2</div><div class="tk-big"><span data-draw="kpi" data-source="machine_cube" data-field="m2" data-dec="2">—</span></div></div>
@@ -380,7 +366,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </article>
   <article class="tk-card tk-wide" id="w-table">
     <h2 class="tk-h">Wrapper, laddi &amp; shrink breakdown</h2>
-    <p class="tk-note">Variance in % is red above 0, green at or below. Variance kg = actual − consumption as per standard (before the allowance).</p>
     <div class="tk-cf" role="group" aria-label="Table filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="t1a9cc2" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select data-draw="copt" data-dim="week" data-p="t1a9cc2_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select data-draw="copt" data-dim="shift" data-p="t1a9cc2_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select data-draw="copt" data-dim="sku" data-p="t1a9cc2_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="t1a9cc2">Clear</button></div>
 <div class="tk-seg" role="group" aria-label="Break down by">
 <button type="button" class="tk-seg-b" data-seg-group="seg-wrapper_cube-t1a9cc2" data-seg="date" aria-pressed="true">Day</button>
@@ -423,7 +408,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 
 <!-- ================= SWEEPAGE ================= -->
 <section class="tk-page" id="sweepage" hidden>
-  <p class="tk-note tk-lead">Each item as % of production kg. Red above <span data-draw="limit" data-limit="sweep">—</span>%, green at or below.</p>
   <div class="tk-tiles">
     <div class="tk-tile"><div class="tk-lbl">Dough</div><div class="tk-big"><span data-draw="kpi" data-source="sweep_cube" data-field="dough_pct" data-dec="3" data-target="@sweep">—</span><small>%</small></div><div class="tk-sub"><span data-draw="kpi" data-source="sweep_cube" data-field="dough_kg">—</span> kg</div></div>
     <div class="tk-tile"><div class="tk-lbl">Chura</div><div class="tk-big"><span data-draw="kpi" data-source="sweep_cube" data-field="chura_pct" data-dec="3" data-target="@sweep">—</span><small>%</small></div><div class="tk-sub"><span data-draw="kpi" data-source="sweep_cube" data-field="chura_kg">—</span> kg</div></div>
@@ -434,7 +418,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </div>
   <article class="tk-card tk-wide" id="sw-day">
     <h2 class="tk-h">Sweepage kg, day wise</h2>
-    <p class="tk-note">Stacked by item.</p>
     <div class="tk-legend"><span><i class="s0"></i>Dough</span><span><i class="s1"></i>Chura</span><span><i class="s2"></i>Floor</span><span><i class="s3"></i>Cream</span><span><i class="s4"></i>Maida</span><span><i class="s5"></i>Sugar</span></div>
     <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="sw_day" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="sw_day_week" data-draw="copt" data-dim="week" data-p="sw_day_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="sw_day_shift" data-draw="copt" data-dim="shift" data-p="sw_day_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="sw_day_sku" data-draw="copt" data-dim="sku" data-p="sw_day_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="sw_day">Clear</button></div>
       <div class="tk-chart" data-chart="sw_day" data-draw="stack" data-source="sweep_cube" data-fields="dough_kg,chura_kg,floor_kg,cream_kg,maida_kg,sugar_kg" data-names="Dough,Chura,Floor,Cream,Maida,Sugar" data-unit=" kg"></div>
@@ -474,7 +457,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </div>
   <article class="tk-card tk-wide" id="sc-table">
     <h2 class="tk-h">Scrap per day</h2>
-    <p class="tk-note">Quantities as entered in the Srap tab. Diff = bags as per consumption − actual bags, only where both are filled.</p>
     <div class="tk-cf" role="group" aria-label="Table filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="tbf0a59" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select data-draw="copt" data-dim="week" data-p="tbf0a59_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select data-draw="copt" data-dim="shift" data-p="tbf0a59_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select data-draw="copt" data-dim="sku" data-p="tbf0a59_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="tbf0a59">Clear</button></div>
 <div class="tk-seg" role="group" aria-label="Break down by">
 <button type="button" class="tk-seg-b" data-seg-group="seg-scrap_cube-tbf0a59" data-seg="date" aria-pressed="true">Day</button>
@@ -497,7 +479,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 
 <!-- ================= RM VARIANCE ================= -->
 <section class="tk-page" id="rmvar" hidden>
-  <p class="tk-note tk-lead">Variance = actual − BOM. Red is more than BOM, green is BOM or less.</p>
   <div class="tk-tiles">
     <div class="tk-tile"><div class="tk-lbl">RM as per BOM</div><div class="tk-big"><span data-draw="kpi" data-source="rm_cube" data-extra="rm=All" data-field="bom">—</span><small>kg</small></div></div>
     <div class="tk-tile"><div class="tk-lbl">Actual RM used</div><div class="tk-big"><span data-draw="kpi" data-source="rm_cube" data-extra="rm=All" data-field="actual">—</span><small>kg</small></div></div>
@@ -506,7 +487,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </div>
   <article class="tk-card tk-wide" id="rm-day">
     <h2 class="tk-h">RM variance %, day wise</h2>
-    <p class="tk-note">All raw materials together; above zero means more used than BOM.</p>
     <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="rm_day" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="rm_day_week" data-draw="copt" data-dim="week" data-p="rm_day_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="rm_day_shift" data-draw="copt" data-dim="shift" data-p="rm_day_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="rm_day_sku" data-draw="copt" data-dim="sku" data-p="rm_day_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="rm_day">Clear</button></div>
       <div class="tk-chart" data-chart="rm_day" data-draw="bars" data-source="rm_cube" data-extra="rm=All" data-fields="excess_pct" data-target="@zero" data-unit="%"></div>
   </article>
@@ -547,7 +527,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
   </div>
   <article class="tk-card tk-wide" id="bd-day">
     <h2 class="tk-h">Breakdown hours, day wise</h2>
-    <p class="tk-note">Stacked by cause.</p>
     <div class="tk-legend"><span><i class="s0"></i>Machine</span><span><i class="s1"></i>Oven</span><span><i class="s2"></i>Mixing</span><span><i class="s3"></i>Packing</span><span><i class="s4"></i>Manpower</span><span><i class="s5"></i>Electricity</span></div>
     <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="bd_day" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="bd_day_week" data-draw="copt" data-dim="week" data-p="bd_day_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="bd_day_shift" data-draw="copt" data-dim="shift" data-p="bd_day_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="bd_day_sku" data-draw="copt" data-dim="sku" data-p="bd_day_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="bd_day">Clear</button></div>
       <div class="tk-chart" data-chart="bd_day" data-draw="stack" data-source="breakdown_cube" data-fields="bd_machine,bd_oven,bd_mixing,bd_packing,bd_manpower,bd_electricity" data-names="Machine,Oven,Mixing,Packing,Manpower,Electricity" data-unit=" hrs"></div>
@@ -576,7 +555,6 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 
 <!-- ================= GAS, POWER, MANPOWER ================= -->
 <section class="tk-page" id="utilities" hidden>
-  <p class="tk-note tk-lead">Red is above standard, green is at or below. Std is weighted by production when several entries are added up.</p>
   <article class="tk-card tk-wide" id="gas">
     <h2 class="tk-h">Gas</h2>
     <div class="tk-tiles tk-tiles-in">
