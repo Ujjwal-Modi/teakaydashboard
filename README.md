@@ -31,12 +31,24 @@ Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
 | `portal/` | Shared CSS, scripts and the Teakay logo. `bar.js` adds the dark bar at the top of each dashboard (switch dashboard, log out) |
 | `production/index.html` | Production dashboard (reads the sheet through `/api/production`) |
 | `distribution/index.html` | Distribution dashboard (reads the Apps Script through `/api/distribution`) |
+| `targets/index.html` | Sales Target dashboard (reads the Target sheet through `/api/targets`) |
 | `daily/` | Daily Work Check page (`index.html`, `style.css`, `script.js`) |
 | `api/auth/*` | Sign in, sign out, who am I, change own password |
 | `api/admin/users.js` | Create, change and delete users (admins only) |
-| `api/production.js`, `api/distribution.js` | Read the sheets on the server for logged-in users |
+| `api/production.js`, `api/distribution.js`, `api/targets.js` | Read the sheets on the server for logged-in users |
 | `api/_lib/auth.js` | Shared login code. The list of dashboards is at the top (`DASHBOARDS`) |
 | `api/sheets.js`, `api/_sheet.js` | Daily Work Check data (from your existing project, with the login check added) |
+
+## Production sheet: Wrapper tab layout
+
+The Production dashboard reads the sheet's tabs by column position, so don't insert, delete or move columns. The Wrapper tab has 29 columns (A to AC):
+
+| Cols | Wrapper | Laddi | Shrink |
+|---|---|---|---|
+| Inputs | F std per kg, G production kg, I actual, L wastage % allowed | N std per kg, O production (= G), Q actual, T wastage % allowed | V std per kg, W production (= G), Y wastage % (3), AB actual |
+| Worked out | H consumption = G × F, J variance = I − H, K wastage in % = J ÷ H, M variance in % = K − L | P = O × N, R = Q − P, S = R ÷ P, U = S − T | X = W × V, Z = X × 3%, AA = X + Z, AC = AB − AA |
+
+The dashboard shows **Variance in %** (red above 0) for each material, plus wastage in %, allowed % and kg. Formulas are filled down to row 998, so new entries only need the input columns. Keep Std per kg columns showing their full decimals (for example 0.024, not 0.02): the dashboard reads values as displayed.
 
 ## Set up
 
@@ -57,6 +69,7 @@ Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
 | `GOOGLE_API_KEY` | Yes | Same as in the old Daily Work Check project |
 | `SHEET_ID`, `LOG_TAB`, `STAFF_TAB` | Optional | Only if you had set them in the old Daily Work Check project |
 | `PRODUCTION_SHEET_ID` | Optional | Only if the Production sheet changes |
+| `TARGET_SHEET_ID` | Optional | Only if the Target sheet changes (read with `GOOGLE_API_KEY`) |
 | `DISTRIBUTION_API_URL` | Optional | Only if the Distribution Apps Script URL changes |
 | `DISTRIBUTION_API_KEY` | Optional | See "Lock the Apps Script" below |
 
@@ -89,7 +102,17 @@ The Distribution Apps Script web app still answers anyone who knows its URL. The
 
 The Production sheet must stay "Anyone with the link: Viewer" because it is read with a public link; its ID is now only on the server.
 
-## Adding a fourth dashboard later
+## Target sheet layout
+
+The Sales Target dashboard reads every tab named like a month (`Nov 2026`, `Dec 2026`, `Jan 2027` …), so for a new month just add a tab with the same layout. Columns are found by their header text in row 2, so the names matter, not the positions:
+
+- `Cluster`, `District`, `Total Tgt`, `Ach Target`
+- `Week 1 Tgt`, `Week 1 Ach` … up to `Week 6` (row 1 above each week holds its dates, for example `1st to 8th Dec`)
+- `New Party Tgt`, `New Party Ach` (optional)
+
+Rows with `Total` in the Cluster column are skipped; the dashboard adds up the totals itself. A tab with another name (notes, a template) is ignored.
+
+## Adding another dashboard later
 1. Put its files in a new folder, for example `stores/`, and add `<script src="/portal/bar.js" defer></script>` just after its `<body>` tag.
 2. Add it to `DASHBOARDS` in `api/_lib/auth.js` (key, name, path, description).
 3. Add its key to `AREAS` in `middleware.js` (the folder and any of its `/api/` paths), and to the built-in admin's access list in `middleware.js` (`userOf`).

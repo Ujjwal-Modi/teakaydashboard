@@ -4,7 +4,8 @@
   "rewrites": [{ "source": "/login", "destination": "/login.html" }],
   "functions": {
     "api/production.js": { "maxDuration": 30 },
-    "api/distribution.js": { "maxDuration": 30 }
+    "api/distribution.js": { "maxDuration": 30 },
+    "api/targets.js": { "maxDuration": 30 }
   },
   "headers": [
     {
@@ -16,7 +17,7 @@
       ]
     },
     {
-      "source": "/((?:production|distribution|daily|admin)/.*)?",
+      "source": "/((?:production|distribution|daily|targets|admin)/.*)?",
       "headers": [{ "key": "Cache-Control", "value": "private, no-store" }]
     }
   ]

@@ -37,7 +37,7 @@
     bar.replaceChildren();
     bar.append(el("a", "tkp-home", "← Teakay Dashboards", "/"));
     var links = el("span", "tkp-links");
-    var SHORT = { production: "Production", distribution: "Distribution", daily: "Daily Work Check" };
+    var SHORT = { production: "Production", distribution: "Distribution", daily: "Daily Work Check", targets: "Sales Targets" };
     (me ? me.dashboards : []).forEach(function (d) {
       var a = el("a", location.pathname.indexOf(d.path) === 0 ? "tkp-on" : "", SHORT[d.key] || d.name, d.path);
       links.append(a);

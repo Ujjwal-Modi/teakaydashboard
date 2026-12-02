@@ -13,6 +13,7 @@ const AREAS = [
   [/^\/production\//, "production"], [/^\/api\/production$/, "production"],
   [/^\/distribution\//, "distribution"], [/^\/api\/distribution$/, "distribution"],
   [/^\/daily\//, "daily"], [/^\/api\/sheets$/, "daily"],
+  [/^\/targets\//, "targets"], [/^\/api\/targets$/, "targets"],
   [/^\/admin\//, "admin"], [/^\/api\/admin\//, "admin"],
 ];
 // Files in the project that should never be served.
@@ -53,7 +54,7 @@ async function userOf(req) {
     const pw = env("ADMIN_PASSWORD");
     if (!pw) return null;
     const v = hex(await crypto.subtle.digest("SHA-256", enc.encode(pw))).slice(0, 12);
-    return p.v === v ? { id: rootId, admin: true, access: ["production", "distribution", "daily"] } : null;
+    return p.v === v ? { id: rootId, admin: true, access: ["production", "distribution", "daily", "targets"] } : null;
   }
   const s = await redisGet("user:" + p.u);
   const u = s ? JSON.parse(s) : null;
@@ -71,7 +72,7 @@ export default async function middleware(req) {
   if (BLOCKED.some((r) => r.test(path))) return new Response("Not found", { status: 404 });
   if (PUBLIC.some((r) => r.test(path))) return;
   // /daily → /daily/ so the dashboards' own relative links work
-  if (/^\/(production|distribution|daily|admin)$/.test(path)) return Response.redirect(new URL(path + "/" + url.search, url), 308);
+  if (/^\/(production|distribution|daily|targets|admin)$/.test(path)) return Response.redirect(new URL(path + "/" + url.search, url), 308);
 
   let user;
   try { user = await userOf(req); }
