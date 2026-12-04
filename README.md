@@ -15,7 +15,7 @@ Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
 - Passwords are stored as scrypt hashes (never as plain text) in an Upstash Redis store.
 - The login cookie lasts 7 days and can't be read by page scripts. It is checked against the user list on every request, so **switching a user off or resetting their password signs them out at once on every device**. Access changes apply on their next page load.
 - 10 wrong passwords for one login ID locks it for 15 minutes.
-- The Production sheet ID and the Distribution Apps Script URL are now only on the server (`api/production.js`, `api/distribution.js`). They no longer appear in the pages' code.
+- The sheet IDs are only on the server (`api/production.js`, `api/distribution.js`, `api/targets.js`). They don't appear in the pages' code.
 
 ### Built-in administrator
 
@@ -30,7 +30,7 @@ Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
 | `admin/index.html` | Admin panel |
 | `portal/` | Shared CSS, scripts and the Teakay logo. `bar.js` adds the dark bar at the top of each dashboard (switch dashboard, log out) |
 | `production/index.html` | Production dashboard (reads the sheet through `/api/production`) |
-| `distribution/index.html` | Distribution dashboard (reads the Apps Script through `/api/distribution`) |
+| `distribution/index.html` | Distribution dashboard (reads the Distributor sheet through `/api/distribution`) |
 | `targets/index.html` | Sales Target dashboard (reads the Target sheet through `/api/targets`) |
 | `daily/` | Daily Work Check page (`index.html`, `style.css`, `script.js`) |
 | `api/auth/*` | Sign in, sign out, who am I, change own password |
@@ -70,8 +70,7 @@ The dashboard shows **Variance in %** (red above 0) for each material, plus wast
 | `SHEET_ID`, `LOG_TAB`, `STAFF_TAB` | Optional | Only if you had set them in the old Daily Work Check project |
 | `PRODUCTION_SHEET_ID` | Optional | Only if the Production sheet changes |
 | `TARGET_SHEET_ID` | Optional | Only if the Target sheet changes (read with `GOOGLE_API_KEY`) |
-| `DISTRIBUTION_API_URL` | Optional | Only if the Distribution Apps Script URL changes |
-| `DISTRIBUTION_API_KEY` | Optional | See "Lock the Apps Script" below |
+| `DISTRIBUTION_SHEET_ID` | Optional | Only if the Distributor sheet changes (read with `GOOGLE_API_KEY`) |
 
 Redeploy after adding or changing a variable.
 
@@ -86,21 +85,17 @@ Go to `https://dashboard.teakay.biz`, sign in with `ADMIN_USER` / `ADMIN_PASSWOR
 ### 6. Close the old addresses
 Once everything works here, remove or switch off the old separate URLs (the old Daily Work Check Vercel project, the old Production page and distributor.teakay.biz). Otherwise the dashboards are still open there without a login.
 
-## Lock the Apps Script (recommended)
+## Distributor sheet layout
 
-The Distribution Apps Script web app still answers anyone who knows its URL. The URL is no longer in any page, but you can also make it need a key:
+The Distribution dashboard reads three tabs and recognises each one by its header row, so tab names and column order don't matter:
 
-1. In the Apps Script editor: **Project Settings → Script properties → Add**: `KEY` = a long random text.
-2. At the top of `doGet(e)` add:
-   ```js
-   if ((e.parameter.key || "") !== PropertiesService.getScriptProperties().getProperty("KEY")) {
-     return ContentService.createTextOutput(JSON.stringify({ error: "Not allowed" })).setMimeType(ContentService.MimeType.JSON);
-   }
-   ```
-3. **Deploy → Manage deployments → Edit → New version → Deploy** (keeps the same URL).
-4. In Vercel add `DISTRIBUTION_API_KEY` with the same text, and redeploy.
+- **Stock report** (`Stock_Report`): the ERP's Flat Distributor Stock Report, imported as it is. Needs `Stock Date` and `Distributor`; also uses `Distributor Type`, `SuperStockist`, `Employee`, `Product`, `PrimaryCategory`, `PTD`, `Qty( Unit )`, `Qty( StdUnit )` and `Stock Value`. To update: open the tab, **File → Import → Upload**, choose the file, **Replace current sheet**. Rows that appear twice (same date, distributor and item) are counted once.
+- **Distributor list** (`Distributor_View`): `Distributor Name` and `Status` (Active or Inactive), kept by hand. A distributor in the stock report but not in this list counts as Active.
+- **Regions** (`Region_Map`): `District`, `Region`, `State`.
 
-The Production sheet must stay "Anyone with the link: Viewer" because it is read with a public link; its ID is now only on the server.
+A distributor's district is the text after the last comma in its name (`Sahu Agency , JAUNPUR` → Jaunpur), matched to the Region tab ignoring capitals and spaces, with small spelling slips allowed. Names without a district appear under "Names to check" at the bottom of the dashboard.
+
+Stock in hand is each distributor's latest report on or before the "Stock as on" date. A report older than 7 days counts as "Not updated".
 
 ## Target sheet layout
 
