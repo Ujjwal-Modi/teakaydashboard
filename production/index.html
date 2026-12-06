@@ -227,6 +227,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 
 <nav class="tk-tabs" role="tablist" aria-label="Sections">
   <button type="button" class="tk-tab" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+  <button type="button" class="tk-tab" role="tab" data-tab="production" aria-selected="false">Production</button>
   <button type="button" class="tk-tab" role="tab" data-tab="wastage" aria-selected="false">Wrapper &amp; broken</button>
   <button type="button" class="tk-tab" role="tab" data-tab="sweepage" aria-selected="false">Sweepage</button>
   <button type="button" class="tk-tab" role="tab" data-tab="scrap" aria-selected="false">Scrap</button>
@@ -239,6 +240,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 <section class="tk-page" id="overview">
   <div class="tk-tiles">
     <div class="tk-tile"><div class="tk-lbl">Production</div><div class="tk-big"><span data-draw="kpi" data-source="broken_cube" data-field="prod_kg" data-dec="0">—</span><small>kg</small></div><div class="tk-sub">From the Broken tab</div></div>
+    <div class="tk-tile"><div class="tk-lbl">Production vs standard</div><div class="tk-big"><span data-draw="kpi" data-source="production_cube" data-field="ach_pct" data-dec="1">—</span><small>%</small></div><div class="tk-sub"><span class="tk-nw">Shortfall <span data-draw="kpi" data-signed data-pill data-source="production_cube" data-field="shortfall" data-target="@zero" data-dec="0">—</span> kg</span></div></div>
     <div class="tk-tile"><div class="tk-lbl">Wrapper Variance in %</div><div class="tk-big"><span data-draw="kpi" data-signed data-pill data-source="wrapper_cube" data-field="w_var_pct" data-target="@zero">—</span><small>%</small></div><div class="tk-sub"><span class="tk-nw">Wastage <span data-draw="kpi" data-source="wrapper_cube" data-field="w_waste_pct">—</span>%</span><span class="tk-nw">− allowed <span data-draw="kpi" data-source="wrapper_cube" data-field="w_allow_pct">—</span>%</span> <span class="tk-pill bad" hidden>Above allowed</span><span class="tk-pill ok" hidden>Within allowed</span></div></div>
     <div class="tk-tile"><div class="tk-lbl">Broken</div><div class="tk-big"><span data-draw="kpi" data-pill data-source="broken_cube" data-field="broken_pct" data-target="@broken">—</span><small>%</small></div><div class="tk-sub">Limit <span data-draw="limit" data-limit="broken" data-dec="0">—</span>% <span class="tk-pill bad" hidden>Above limit</span><span class="tk-pill ok" hidden>Within limit</span></div></div>
     <div class="tk-tile"><div class="tk-lbl">Total sweepage</div><div class="tk-big"><span data-draw="kpi" data-source="sweep_cube" data-field="total_pct" data-dec="3">—</span><small>%</small></div><div class="tk-sub"><span data-draw="kpi" data-source="sweep_cube" data-field="total_kg">—</span> kg of production</div></div>
@@ -280,6 +282,38 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 </section>
 
 <!-- ================= WRAPPER & BROKEN ================= -->
+<!-- ================= PRODUCTION ================= -->
+<section class="tk-page" id="production" hidden>
+  <article class="tk-card tk-wide" id="prod-std">
+    <h2 class="tk-h">Production vs standard</h2>
+    <div class="tk-tiles tk-tiles-in">
+      <div class="tk-tile"><div class="tk-lbl">Standard production</div><div class="tk-big"><span data-draw="kpi" data-source="production_cube" data-field="std_kg" data-dec="0">—</span><small>kg</small></div></div>
+      <div class="tk-tile"><div class="tk-lbl">Actual production</div><div class="tk-big"><span data-draw="kpi" data-source="production_cube" data-field="act_kg" data-dec="0">—</span><small>kg</small></div></div>
+      <div class="tk-tile"><div class="tk-lbl">Shortfall</div><div class="tk-big"><span data-draw="kpi" data-signed data-pill data-source="production_cube" data-field="shortfall" data-target="@zero" data-dec="0">—</span><small>kg</small></div><div class="tk-sub"><span class="tk-pill bad" hidden>Below standard</span><span class="tk-pill ok" hidden>Standard met</span></div></div>
+      <div class="tk-tile"><div class="tk-lbl">Achieved</div><div class="tk-big"><span data-draw="kpi" data-source="production_cube" data-field="ach_pct" data-dec="1">—</span><small>%</small></div><div class="tk-sub"><span data-draw="kpi" data-source="production_cube" data-field="days" data-dec="0">—</span> entries with a standard</div></div>
+    </div>
+    <div class="tk-cf" role="group" aria-label="Chart filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="prd_day" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select id="prd_day_week" data-draw="copt" data-dim="week" data-p="prd_day_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select id="prd_day_shift" data-draw="copt" data-dim="shift" data-p="prd_day_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select id="prd_day_sku" data-draw="copt" data-dim="sku" data-p="prd_day_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="prd_day">Clear</button></div>
+      <div class="tk-chart" data-chart="prd_day" data-draw="bars" data-source="production_cube" data-fields="shortfall" data-target="@zero" data-unit=" kg"></div>
+    <div class="tk-cf" role="group" aria-label="Table filters"><div class="tk-cf-f"><span>Dates</span><button type="button" class="tk-cal-btn" data-chart="tprd01" aria-haspopup="dialog">All dates</button></div><label class="tk-cf-f"><span>Week</span><select data-draw="copt" data-dim="week" data-p="tprd01_week" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>Shift</span><select data-draw="copt" data-dim="shift" data-p="tprd01_shift" data-all="As top filter" data-source="sheet"></select></label><label class="tk-cf-f"><span>SKU</span><select data-draw="copt" data-dim="sku" data-p="tprd01_sku" data-all="As top filter" data-source="sheet"></select></label><button type="button" class="tk-cf-clear" data-chart="tprd01">Clear</button></div>
+<div class="tk-seg" role="group" aria-label="Break down by">
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="date" aria-pressed="true">Day</button>
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="week" aria-pressed="false">Week</button>
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="month" aria-pressed="false">Month</button>
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="region" aria-pressed="false">Region</button>
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="shift" aria-pressed="false">Shift</button>
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="sku" aria-pressed="false">SKU</button>
+<button type="button" class="tk-seg-b" data-seg-group="seg-production_cube-tprd01" data-seg="incharge" aria-pressed="false">Incharge</button>
+</div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="date"><table class="tk-table"><thead><tr><th scope="col">Date</th><th scope="col">SKU</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="date" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="week" hidden><table class="tk-table"><thead><tr><th scope="col">Week</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="week" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="month" hidden><table class="tk-table"><thead><tr><th scope="col">Month</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="month" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="region" hidden><table class="tk-table"><thead><tr><th scope="col">Region</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="region" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="shift" hidden><table class="tk-table"><thead><tr><th scope="col">Shift</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="shift" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="sku" hidden><table class="tk-table"><thead><tr><th scope="col">SKU</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="sku" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+<div class="tk-tablebox" data-seg-panel="seg-production_cube-tprd01" data-seg="incharge" hidden><table class="tk-table"><thead><tr><th scope="col">Incharge</th><th scope="col" class="tk-n">Standard kg</th><th scope="col" class="tk-n">Actual kg</th><th scope="col" class="tk-n">Shortfall kg</th><th scope="col" class="tk-n">Achieved %</th></tr></thead><tbody data-draw="split" data-source="production_cube" data-dim="incharge" data-cols="std_kg:0:,act_kg:0:,shortfall:0:@zero,ach_pct:1:" data-chart="tprd01"></tbody></table></div>
+  </article>
+</section>
+
 <section class="tk-page" id="wastage" hidden>
   <div class="tk-tiles">
     <div class="tk-tile"><div class="tk-lbl">Wrapper Variance in %</div><div class="tk-big"><span data-draw="kpi" data-signed data-pill data-source="wrapper_cube" data-field="w_var_pct" data-target="@zero">—</span><small>%</small></div><div class="tk-sub"><span class="tk-nw">Wastage <span data-draw="kpi" data-source="wrapper_cube" data-field="w_waste_pct">—</span>%</span><span class="tk-nw">· allowed <span data-draw="kpi" data-source="wrapper_cube" data-field="w_allow_pct">—</span>%</span></div><div class="tk-sub"><span class="tk-nw">Actual <span data-draw="kpi" data-source="wrapper_cube" data-field="w_actual_kg">—</span> kg</span><span class="tk-nw">vs std <span data-draw="kpi" data-source="wrapper_cube" data-field="w_std_kg">—</span> kg</span><span class="tk-nw">· variance <span data-draw="kpi" data-signed data-source="wrapper_cube" data-field="w_variance_kg">—</span> kg</span> <span class="tk-pill bad" hidden>Above allowed</span><span class="tk-pill ok" hidden>Within allowed</span></div></div>
@@ -646,7 +680,7 @@ body { background: var(--color-bg); color: var(--color-fg); font-family: var(--f
 // Stand-in for the dashboard runtime: loads the sheet straight from Google, runs the calculations and draws.
 window.dash = (() => {
   // The sheet is read through /api/production on the portal server, so its ID is not in this page.
-  const SPEC = {"wrapper": {"gid": 1739189340, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "w_std_per_kg:num", "w_prod:num", "w_std_cons:num", "w_actual:num", "w_var:num", "w_waste_pct_sheet:num", "w_allow_pct:pct", "w_var_pct_sheet:num", "l_std_per_kg:num", "l_prod:num", "l_std_cons:num", "l_actual:num", "l_var:num", "l_waste_pct_sheet:num", "l_allow_pct:pct", "l_var_pct_sheet:num", "s_std_per_kg:num", "s_prod:num", "s_std_cons:num", "s_allow_pct:pct", "s_allow_kg:num", "s_std_allow:num", "s_actual:num", "s_var:num"]}, "machine": {"gid": 1647705142, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "m1:num", "m2:num", "m3:num", "m4:num", "m5:num", "m_total:num"]}, "broken": {"gid": 1037773200, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "b_oven:num", "b_stacker:num", "b_bottom:num", "b_packing:num", "broken_kg:num", "broken_pct_sheet:num"]}, "sweepage": {"gid": 1619482851, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "dough:num", "dough_pct_sheet:num", "chura:num", "chura_pct_sheet:num", "floor:num", "floor_pct_sheet:num", "cream:num", "cream_pct_sheet:num", "maida:num", "maida_pct_sheet:num", "sugar:num", "sugar_pct_sheet:num"]}, "scrap": {"gid": 1264986077, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "core:num", "maida_cons:num", "maida_actual:num", "maida_diff_sheet:num", "sugar_cons:num", "sugar_actual:num", "sugar_diff_sheet:num", "jar:num", "chemical_bags:num", "drum:num", "bottle:num"]}, "rm": {"gid": 1332060022, "headers": 2, "fill": 6, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "batch:num", "rm:text", "bom:num", "actual:num", "variance_sheet:num"]}, "breakdown": {"gid": 1147887210, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "start:text", "end:text", "run_hours:time", "bd_machine:num", "bd_oven:num", "bd_mixing:num", "bd_packing:num", "bd_manpower:num", "bd_electricity:num", "bd_total:num"]}, "gas": {"gid": 334916571, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_mt:num", "g_open:num", "g_close:num", "gas:num", "per_mt_sheet:num", "std:num", "var_sheet:num"]}, "electricity": {"gid": 1004751330, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_mt:num", "e_start:num", "e_end:num", "units:num", "per_mt_sheet:num", "std:num", "var_sheet:num"]}, "manpower": {"gid": 422286234, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "heads:num", "cost_per_head:num", "cost_total:num", "per_kg_sheet:num", "std:num", "var_sheet:num"]}};
+  const SPEC = {"wrapper": {"gid": 1739189340, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "w_std_per_kg:num", "w_prod:num", "w_std_cons:num", "w_actual:num", "w_var:num", "w_waste_pct_sheet:num", "w_allow_pct:pct", "w_var_pct_sheet:num", "l_std_per_kg:num", "l_prod:num", "l_std_cons:num", "l_actual:num", "l_var:num", "l_waste_pct_sheet:num", "l_allow_pct:pct", "l_var_pct_sheet:num", "s_std_per_kg:num", "s_prod:num", "s_std_cons:num", "s_allow_pct:pct", "s_allow_kg:num", "s_std_allow:num", "s_actual:num", "s_var:num"]}, "machine": {"gid": 1647705142, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "m1:num", "m2:num", "m3:num", "m4:num", "m5:num", "m_total:num"]}, "broken": {"gid": 1037773200, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "b_oven:num", "b_stacker:num", "b_bottom:num", "b_packing:num", "broken_kg:num", "broken_pct_sheet:num"]}, "sweepage": {"gid": 1619482851, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "dough:num", "dough_pct_sheet:num", "chura:num", "chura_pct_sheet:num", "floor:num", "floor_pct_sheet:num", "cream:num", "cream_pct_sheet:num", "maida:num", "maida_pct_sheet:num", "sugar:num", "sugar_pct_sheet:num"]}, "scrap": {"gid": 1264986077, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "core:num", "maida_cons:num", "maida_actual:num", "maida_diff_sheet:num", "sugar_cons:num", "sugar_actual:num", "sugar_diff_sheet:num", "jar:num", "chemical_bags:num", "drum:num", "bottle:num"]}, "rm": {"gid": 1332060022, "headers": 2, "fill": 6, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "batch:num", "rm:text", "bom:num", "actual:num", "variance_sheet:num"]}, "breakdown": {"gid": 1147887210, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "start:text", "end:text", "run_hours:time", "bd_machine:num", "bd_oven:num", "bd_mixing:num", "bd_packing:num", "bd_manpower:num", "bd_electricity:num", "bd_total:num"]}, "gas": {"gid": 334916571, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_mt:num", "g_open:num", "g_close:num", "gas:num", "per_mt_sheet:num", "std:num", "var_sheet:num"]}, "electricity": {"gid": 1004751330, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_mt:num", "e_start:num", "e_end:num", "units:num", "per_mt_sheet:num", "std:num", "var_sheet:num"]}, "production": {"gid": 1802724983, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "p_std:num", "p_actual:num", "p_short_sheet:num"]}, "manpower": {"gid": 422286234, "headers": 1, "fill": 0, "cols": ["date:date", "region:text", "shift:text", "incharge:text", "sku:text", "prod_kg:num", "heads:num", "cost_per_head:num", "cost_total:num", "per_kg_sheet:num", "std:num", "var_sheet:num"]}};
   const DEFAULTS = { month: 'All', week: 'All', region: 'All', shift: 'All', sku: 'All', incharge: 'All' };
   let params = { ...DEFAULTS };
   const store = { sheet: { status: 'loading', data: [] } };
@@ -1134,6 +1168,34 @@ dash.calc('elec_cube', { inputs: ['sheet'], title: "Electricity per MT vs std", 
   }
   return [...groups.values()].map((g) => ({ ...g.dims, ...post(g.s) }));
 } });
+dash.calc('production_cube', { inputs: ['sheet'], title: "Production vs standard", description: "Only entries with a standard production are compared. Shortfall = standard − actual kg (above zero is below standard); achieved = actual ÷ standard.", fn: (sheet) => {
+  const DIMS = ["region", "shift", "sku", "incharge"];
+  const r2 = (v, d = 2) => (v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d);
+  const pre = (r) => (r.p_std && r.p_actual != null ? { std: r.p_std, act: r.p_actual, n: 1 } : {});
+  const post = (s) => ({ std_kg: r2(s.std, 0), act_kg: r2(s.act, 0), shortfall: s.std ? r2(s.std - s.act, 0) : null, ach_pct: s.std ? r2((s.act / s.std) * 100, 1) : null, days: s.n || 0 });
+  const isoWeek = (day) => {
+    const t = new Date(day + 'T00:00:00Z');
+    t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7) + 3);
+    const y = t.getUTCFullYear(), jan4 = new Date(Date.UTC(y, 0, 4));
+    const w = 1 + Math.round(((t - jan4) / 864e5 - 3 + ((jan4.getUTCDay() + 6) % 7)) / 7);
+    return y + '-W' + String(w).padStart(2, '0');
+  };
+  const groups = new Map();
+  for (const r of sheet) {
+    if (r.tab !== 'production' || !r.date) continue;
+    const v = pre(r);
+    if (!v.n) continue;
+    let combos = [{ period: r.date }, { period: isoWeek(r.date) }, { period: r.date.slice(0, 7) }, { period: 'All' }];
+    for (const d of DIMS) combos = combos.flatMap((c) => [{ ...c, [d]: r[d] ?? '(blank)' }, { ...c, [d]: 'All' }]);
+    for (const c of combos) {
+      const k = DIMS.map((d) => c[d]).concat(c.period).join('|');
+      let g = groups.get(k);
+      if (!g) groups.set(k, (g = { dims: c, s: {} }));
+      for (const f in v) if (v[f] != null) g.s[f] = (g.s[f] || 0) + v[f];
+    }
+  }
+  return [...groups.values()].map((g) => ({ ...g.dims, ...post(g.s) }));
+} });
 dash.calc('manpower_cube', { inputs: ['sheet'], title: "Manpower cost per kg vs std", description: "Cost per kg = total manpower cost \u00f7 production kg; std weighted by kg; vs std = cost per kg \u2212 std (above zero is over standard).", fn: (sheet) => {
   // Adds up each entry into every combination of day / week / month / all-time and
   // week / each filter (shift, SKU, incharge), with "All" meaning no filter.
@@ -1608,7 +1670,7 @@ dash.draw('limit', (el) => { el.textContent = TK.fmt(TK.LIMITS[el.dataset.limit]
 // How many standards are breached for the current selection
 const TK_CHECKS = [
   ['wrapper_cube', 'w_var_pct', '@zero'], ['wrapper_cube', 'l_var_pct', '@zero'], ['wrapper_cube', 's_var_pct', '@zero'],
-  ['broken_cube', 'broken_pct', '@broken'], ['gas_cube', 'per_mt', 'std'], ['elec_cube', 'per_mt', 'std'], ['manpower_cube', 'per_kg', 'std'],
+  ['broken_cube', 'broken_pct', '@broken'], ['gas_cube', 'per_mt', 'std'], ['elec_cube', 'per_mt', 'std'], ['manpower_cube', 'per_kg', 'std'], ['production_cube', 'shortfall', '@zero'],
 ];
 const tkChecks = () => {
   if (TK_CHECKS.some(([id]) => TK.status(id) === 'loading')) return null;
@@ -1633,6 +1695,7 @@ const TK_LABELS = {
   gas_cube: { per_mt: 'Gas per MT' },
   elec_cube: { per_mt: 'Electricity units per MT' },
   manpower_cube: { per_kg: 'Manpower cost per kg' },
+  production_cube: { shortfall: 'Production shortfall' },
   rm_cube: { excess_pct: 'RM variance' },
 };
 const tkSeries = (el) => {
@@ -1641,7 +1704,7 @@ const tkSeries = (el) => {
   return f.map((field, i) => ({ field, name: n[i] || lab[field] || '', target: t[i] || el.dataset.target || null }));
 };
 // The SKUs entered in a chart's tab for one bar's day or month, with the same filters as the chart
-const TK_TAB = { wrapper_cube: 'wrapper', machine_cube: 'machine', broken_cube: 'broken', sweep_cube: 'sweepage', scrap_cube: 'scrap', rm_cube: 'rm', breakdown_cube: 'breakdown', gas_cube: 'gas', elec_cube: 'electricity', manpower_cube: 'manpower' };
+const TK_TAB = { wrapper_cube: 'wrapper', machine_cube: 'machine', broken_cube: 'broken', sweep_cube: 'sweepage', scrap_cube: 'scrap', rm_cube: 'rm', breakdown_cube: 'breakdown', gas_cube: 'gas', elec_cube: 'electricity', manpower_cube: 'manpower', production_cube: 'production' };
 const tkItems = (id, ex) => (bar) => {
   const raw = dash.data('sheet');
   if (raw.status !== 'ok') return [];
