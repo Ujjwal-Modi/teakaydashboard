@@ -260,7 +260,7 @@ function recordsInRange() {
 function applyFilters(recs) {
   return recs.filter(function (r) {
     return (state.personFilter === "all" || r.key === state.personFilter) &&
-      (state.typeFilter === "all" || r.type === state.typeFilter);
+      (state.typeFilter === "all" || (state.typeFilter === OFF_TYPE ? isOff(r.type) : r.type === state.typeFilter));
   });
 }
 function defaultRange() {
@@ -821,10 +821,12 @@ function renderPersonFilter() {
     return '<option value="' + esc(k) + '"' + (k === state.personFilter ? " selected" : "") + ">" + esc(names[k]) + "</option>";
   }).join("");
 }
+// Holiday, Leave and Absent are one choice in the type list
+var OFF_TYPE = "Holiday / Leave / Absent";
 function renderTypeFilter() {
   var types = {};
-  recordsInRange().forEach(function (r) { if (r.type) types[r.type] = true; });
-  var list = Object.keys(types).sort();
+  recordsInRange().forEach(function (r) { if (r.type) types[isOff(r.type) ? OFF_TYPE : r.type] = true; });
+  var list = Object.keys(types).sort(function (a, b) { return (a === OFF_TYPE) - (b === OFF_TYPE) || a.localeCompare(b); });
   if (state.typeFilter !== "all" && list.indexOf(state.typeFilter) < 0) state.typeFilter = "all";
   $("typeFilter").innerHTML = '<option value="all">All types</option>' + list.map(function (t) {
     return '<option value="' + esc(t) + '"' + (t === state.typeFilter ? " selected" : "") + ">" + esc(t) + "</option>";
