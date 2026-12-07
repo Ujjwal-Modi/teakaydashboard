@@ -67,7 +67,7 @@ var state = {
   range: null,           // { from: "2026-11-01", to: "2026-11-13" }
   mode: "avg",           // "avg" or "total"
   team: "all",
-  view: "team",
+  view: "home",           // "home" (charts) or "people" (sales person cards)
   sort: "name",
   open: {},
   person: null,          // person key when a person's own page is open (from the link: #person=NAME)
@@ -551,7 +551,7 @@ function teamRangeView(recs) {
     return '<article class="dw-card' + (p.flags ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' + head +
       days + stats + plan + "</article>";
   }).join("") + "</div>";
-  return html + callsByDay(recs);
+  return html;
 }
 
 // ---------- One person's page (opened by clicking a name) ----------
@@ -636,39 +636,55 @@ function personView(key) {
 }
 
 // ---------- Summary view (each person + calls by day, for the selected dates) ----------
-// ---------- Calls by day (below the cards when several days are chosen) ----------
-function callsByDay(recs) {
-  var label = rangeLabel(state.range);
-  // calls by day within the range
+// ---------- Home page: one bar chart per measure, a bar per date ----------
+function monthsOf(days) {
+  var seen = [];
+  days.forEach(function (d) { var m = dateOf(d.iso); var t = MONTH_LONG[m.getMonth()] + " " + m.getFullYear(); if (seen.indexOf(t) < 0) seen.push(t); });
+  return seen.join(" – ");
+}
+function homeView(recs) {
+  if (!recs.length) return '<p class="dw-empty">No entries in these dates.</p>';
+  var avg = state.mode === "avg";
+  // add up each date (people who were off don't count)
   var byDay = {};
   recs.forEach(function (r) {
-    var d = byDay[r.iso] || (byDay[r.iso] = { tc: 0, pc: 0, work: 0, retail: 0, total: 0 });
-    d.total++;
-    if (!r.off) { d.work++; d.tc += r.tcN; d.pc += r.pcN; }
+    var d = byDay[r.iso] || (byDay[r.iso] = { iso: r.iso, work: 0, retail: 0, searchDays: 0, visitDays: 0, tc: 0, pc: 0, cbox: 0, search: 0, visit: 0, flags: 0 });
+    d.flags += allFlags(r).length;
+    if (r.off) return;
+    d.work++;
     if (r.isRetail) d.retail++;
+    if (r.isSearch) d.searchDays++;
+    if (r.isVisit) d.visitDays++;
+    d.tc += r.tcN; d.pc += r.pcN; d.cbox += r.cboxN; d.search += num(r.search); d.visit += num(r.visit);
   });
-  var isos = Object.keys(byDay).sort();
-  var values = isos.map(function (iso) {
-    var d = byDay[iso];
-    var tc = state.mode === "avg" ? (d.retail ? d.tc / d.retail : 0) : d.tc;
-    var pc = state.mode === "avg" ? (d.retail ? d.pc / d.retail : 0) : d.pc;
-    return { iso: iso, tc: tc, pc: pc, d: d };
+  var days = Object.keys(byDay).sort().map(function (k) { return byDay[k]; });
+  function val(sum, n) { return avg ? (n ? sum / n : null) : sum; }
+  var charts = [
+    { title: "TC", sub: avg ? "avg per person retailing" : "team total", v: function (d) { return val(d.tc, d.retail); } },
+    { title: "PC", sub: avg ? "avg per person retailing" : "team total", v: function (d) { return val(d.pc, d.retail); } },
+    { title: "C Box", sub: avg ? "avg per person retailing" : "team total", v: function (d) { return val(d.cbox, d.retail); } },
+    { title: "Search", sub: avg ? "avg per person searching" : "team total", v: function (d) { return val(d.search, d.searchDays); } },
+    { title: "Visit", sub: avg ? "avg per person visiting" : "team total", v: function (d) { return val(d.visit, d.visitDays); } },
+    { title: "Red flags", sub: avg ? "per person working" : "team total", v: function (d) { return val(d.flags, d.work); }, bad: true }
+  ];
+  var html = '<div class="dw-homebar"><h2 class="dw-h2">Day wise</h2>' +
+    '<a class="dw-gocards" href="#people">Sales person cards <span aria-hidden="true">→</span></a></div><div class="dw-charts' + (days.length > 10 ? " dw-charts--wide" : "") + '">';
+  charts.forEach(function (c) {
+    var rows = days.map(function (d) { return { d: d, v: c.v(d) }; });
+    var max = Math.max.apply(null, [0].concat(rows.map(function (x) { return x.v || 0; })));
+    html += '<section class="dw-panel dw-chart"><h3 class="dw-chart__title">' + c.title + ' <span class="dw-chart__sub">' + c.sub + "</span></h3>" +
+      '<div class="dw-vbars">' + rows.map(function (x) {
+        var dt = dateOf(x.d.iso);
+        var h = max > 0 && x.v ? (x.v / max) * 100 : 0;
+        var shown = x.v == null ? "—" : avg ? round1(x.v) : round2(x.v);
+        return '<button type="button" class="dw-vbar" data-goto="' + x.d.iso + '" title="' + esc(WEEKDAYS[dt.getDay()] + ", " + shortDate(x.d.iso) + ": " + shown) + '">' +
+          '<span class="dw-vbar__val dw-num' + (c.bad && x.v > 0 ? " dw-bad" : "") + '">' + shown + "</span>" +
+          '<span class="dw-vbar__track"><span class="dw-vbar__fill' + (c.bad ? " dw-vbar__fill--bad" : "") + '" style="height:' + h + '%"></span></span>' +
+          '<span class="dw-vbar__day">' + dt.getDate() + '</span><span class="dw-vbar__wd">' + WEEKDAYS[dt.getDay()].slice(0, 2) + "</span></button>";
+      }).join("") + "</div>" +
+      '<p class="dw-vbars__month">' + monthsOf(days) + "</p></section>";
   });
-  var maxTc = Math.max.apply(null, [1].concat(values.map(function (v) { return v.tc; })));
-  var dayRows = values.map(function (v) {
-    return '<li class="dw-days__row"><button type="button" class="dw-goto dw-days__label" data-goto="' + v.iso + '">' + shortDate(v.iso) + "</button>" +
-      '<span class="dw-days__bar"><span class="dw-days__tc" style="width:' + (v.tc / maxTc) * 100 + '%">' +
-      '<span class="dw-days__pc" style="width:' + (v.tc ? (v.pc / v.tc) * 100 : 0) + '%"></span></span></span>' +
-      '<span class="dw-days__nums dw-num">' + round1(v.tc) + " TC, " + round1(v.pc) + " PC</span>" +
-      '<span class="dw-days__team dw-num">' + v.d.retail + " retailing, " + v.d.work + " of " + v.d.total + " working</span></li>";
-  }).join("");
-
-  return '<div class="dw-trend dw-trend--calls">' +
-    '<section class="dw-panel"><h2 class="dw-h2">Calls by day · ' + esc(label) + "</h2>" +
-    '<p class="dw-days__key"><span><i class="dw-key dw-key--pc"></i>Productive calls (PC)</span>' +
-    '<span><i class="dw-key dw-key--tc"></i>Other calls (TC without an order)</span>' +
-    '<span><i class="dw-key dw-key--track"></i>Below the highest day</span></p>' +
-    '<ul class="dw-days">' + dayRows + "</ul></section></div>";
+  return html + "</div>";
 }
 
 // ---------- Calendar ----------
@@ -843,14 +859,15 @@ function renderAlert() {
 }
 
 function renderContent() {
-  document.querySelector(".dw-toolbar").hidden = !!state.person;
+  var onCards = !state.person && state.view === "people";
+  document.querySelector(".dw-toolbar").hidden = !onCards;
   var html;
   if (state.person && state.days.length) html = personView(state.person);
   else if (!state.days.length) html = state.error ? "" : (state.loading ? '<p class="dw-empty">Loading the sheet…</p>' : '<p class="dw-empty">No entries in the sheet yet.</p>');
-  else {
+  else if (onCards) {
     var recs = recordsInRange();
     html = isSingleDay() ? teamDayView(recs) : teamRangeView(recs);
-  }
+  } else html = homeView(recordsInRange());
   // Redrawing replaces the table's scroll box, which would jump back to the top.
   // Keep the scroll position (box and page) when only a row was opened, sorted or filtered, or the data refreshed.
   var key = (state.person ? "person:" + state.person : state.view) + "|" + (state.range ? state.range.from + "|" + state.range.to : "");
@@ -940,7 +957,13 @@ document.querySelector(".dw-mode").addEventListener("click", function (e) {
 $("content").addEventListener("click", function (e) {
   if (e.target.closest("[data-back]")) return closePerson();
   var g = e.target.closest("[data-goto]");
-  if (g) { var iso = g.getAttribute("data-goto"); state.view = "team"; return setRange(iso, iso); }
+  if (g) {
+    // a date on the home page opens that day's sales person cards
+    var iso = g.getAttribute("data-goto");
+    setRange(iso, iso);
+    if (!state.person && state.view === "home") location.hash = "people";
+    return;
+  }
   var pb = e.target.closest("[data-person]");
   if (pb) return openPerson(pb.getAttribute("data-person"));
   var s = e.target.closest("[data-sort]");
@@ -954,6 +977,7 @@ $("content").addEventListener("click", function (e) {
 
 // A person's page has its own link (#person=NAME), so Back in the browser returns to the list.
 var listScroll = null;
+function viewFromHash() { return /^#people$/.test(location.hash) ? "people" : "home"; }
 function personFromHash() {
   var m = /^#person=(.+)$/.exec(location.hash);
   if (!m) return null;
@@ -968,9 +992,12 @@ function closePerson() {
   else location.hash = "";
 }
 window.addEventListener("hashchange", function () {
-  var key = personFromHash();
-  if (key === state.person) return;
+  var key = personFromHash(), view = key ? state.view : viewFromHash();
+  if (key === state.person && view === state.view) return;
+  var changedPage = view !== state.view && !key;
   state.person = key;
+  state.view = view;
+  if (changedPage) { state.cal.open = false; renderAll(); window.scrollTo(0, 0); listScroll = null; return; }
   state.cal.open = false;
   renderAll();
   if (key) { window.scrollTo(0, 0); return; }
@@ -985,6 +1012,7 @@ window.addEventListener("hashchange", function () {
   listScroll = null;
 });
 state.person = personFromHash();
+state.view = viewFromHash();
 $("personFilter").addEventListener("change", function (e) { state.personFilter = e.target.value; renderContent(); });
 $("typeFilter").addEventListener("change", function (e) { state.typeFilter = e.target.value; renderContent(); });
 $("onlyFlagged").addEventListener("change", function (e) { state.onlyFlagged = e.target.checked; renderContent(); });
