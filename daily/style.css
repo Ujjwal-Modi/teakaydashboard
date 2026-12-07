@@ -1849,3 +1849,24 @@ thead .dw-sticky-col {
 .dw-pflags + .dw-homebar,
 .dw-ptiles + .dw-homebar { margin-top: 18px; }
 #content a.dw-back { text-decoration: none; }
+/* PDF download button, at the end of the date / team / avg row */
+.dw .dw-pdf {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1.5px solid var(--red, #c00000);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--red, #c00000);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dw .dw-pdf:hover { background: var(--red, #c00000); color: #fff; }
+.dw .dw-pdf:disabled { opacity: .7; cursor: progress; }
+@media (max-width: 560px) { .dw .dw-pdf { margin-left: 0; } }
