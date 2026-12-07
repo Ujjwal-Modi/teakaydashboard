@@ -1833,3 +1833,19 @@ thead .dw-sticky-col {
 .dw-charts--dense .dw-vbar__wd { display: none; }
 .dw-charts--dense .dw-vbar__day { font-size: 10px; font-weight: 500; }
 .dw-vbar--nolabel .dw-vbar__day { visibility: hidden; }
+
+
+/* person page: red flags side by side to use the width */
+.dw-pflags .dw-flags,
+.dw-card__flags .dw-flags {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dw-pflags .dw-flag,
+.dw-card__flags .dw-flag { max-width: none; }
+.dw-card__flags { margin-top: 10px; }
+.dw-person-head + .dw-cards { margin-top: 14px; }
+.dw-pflags + .dw-homebar,
+.dw-ptiles + .dw-homebar { margin-top: 18px; }
+#content a.dw-back { text-decoration: none; }

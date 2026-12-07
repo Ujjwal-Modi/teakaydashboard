@@ -602,36 +602,65 @@ function personView(key) {
        tile("Red flags", avg ? (p.work ? round1(p.flags / p.work) : "—") : p.flags, avg ? "per working day · " + p.flags + " in all" : "on " + p.flaggedDays + " day" + (p.flaggedDays === 1 ? "" : "s"), p.flags ? "dw-bad" : "dw-okv")];
   var html = head + '<dl class="dw-ptiles">' + tiles.join("") + "</dl>";
 
-  if (p.flags) html += '<section class="dw-panel"><h2 class="dw-h2">Red flags</h2>' +
+  if (p.flags) html += '<section class="dw-panel dw-pflags"><h2 class="dw-h2">Red flags</h2>' +
     (single ? flagList(allFlags(recs[0])) : groupList(p)) + "</section>";
 
-  html += '<section class="dw-panel"><h2 class="dw-h2">' + (single ? "The day" : "Average day") + "</h2>" +
-    '<div class="dw-pstrip">' + (single ? dayStrip(recs[0]) : avgStrip(p)) + "</div></section>";
-
   if (single) {
+    html += '<section class="dw-panel"><h2 class="dw-h2">The day</h2><div class="dw-pstrip">' + dayStrip(recs[0]) + "</div></section>";
     html += '<section class="dw-panel"><h2 class="dw-h2">Every column</h2>' + detailPanel(recs[0]) + "</section>";
     return html;
   }
-  var rows = recs.slice().sort(function (a, b) { return a.iso < b.iso ? 1 : -1; }).map(function (r) {
-    var fl = allFlags(r);
-    return '<tr class="' + (r.off ? "is-off" : "") + (fl.length ? " is-flagged" : "") + '">' +
-      '<th scope="row" class="dw-sticky-col"><button type="button" class="dw-goto" data-goto="' + r.iso + '" title="Open this day">' + WEEKDAYS[dateOf(r.iso).getDay()] + ", " + shortDate(r.iso) + "</button>" +
-      (fl.length ? '<span class="dw-flagcount">' + fl.length + " flag" + (fl.length > 1 ? "s" : "") + "</span>" : "") + "</th>" +
-      "<td>" + typeTag(r.type) + "</td>" +
-      '<td class="dw-r dw-num dw-big">' + val(r, "tc", r.tc || "0") + "</td>" +
-      '<td class="dw-r dw-num dw-big">' + val(r, "pc", r.pc || "0") + "</td>" +
-      '<td class="dw-r dw-num">' + val(r, "cbox", r.cbox || "0") + "</td>" +
-      "<td>" + dayStrip(r) + "</td>" +
-      '<td class="dw-r dw-num">' + [val(r, "search", r.search || "0"), val(r, "visit", r.visit || "0")].join(" / ") + "</td>" +
-      "<td>" + planMark(r) + "</td>" +
-      '<td class="dw-text-cell">' + val(r, "photo") + "</td>" +
-      '<td class="dw-text-cell">' + val(r, "nameCheck") + "</td>" +
-      '<td class="dw-remarks-col">' + (r.remarks ? '<span class="dw-pre">' + esc(r.remarks) + "</span>" : '<span class="dw-muted">—</span>') + "</td></tr>";
-  }).join("");
-  html += '<section class="dw-panel"><h2 class="dw-h2">Day by day</h2>' +
-    '<div class="dw-scroll"><table class="dw-team dw-pdays"><thead><tr><th class="dw-sticky-col">Date</th><th>Type</th><th class="dw-r">TC</th><th class="dw-r">PC</th>' +
-    '<th class="dw-r">C Box</th><th>Day (6 AM to midnight)</th><th class="dw-r">Search / Visit</th><th>Beat plan</th><th>Photo</th><th>Shop name</th>' +
-    '<th class="dw-remarks-col">Remarks</th></tr></thead><tbody>' + rows + "</tbody></table></div></section>";
+  // one bar per date in the selected range; days off count as no bar
+  var byIso = {};
+  recs.forEach(function (r) { byIso[r.iso] = r; });
+  var days = daysInRange().filter(function (d) { return byIso[d.iso]; }).map(function (d) { return { iso: d.iso, r: byIso[d.iso] }; });
+  function work(f) { return function (d) { return d.r.off ? null : f(d.r); }; }
+  var charts = [
+    { title: "TC", sub: "per day", v: work(function (r) { return r.tcN; }) },
+    { title: "PC", sub: "per day", v: work(function (r) { return r.pcN; }) },
+    { title: "C Box", sub: "per day", v: work(function (r) { return r.cboxN; }) },
+    { title: "Search", sub: "per day", v: work(function (r) { return num(r.search); }) },
+    { title: "Red flags", sub: "per day", v: function (d) { return allFlags(d.r).length; }, bad: true }
+  ];
+  html += '<div class="dw-homebar"><h2 class="dw-h2">Day wise</h2>' +
+    '<a class="dw-gocards" href="#person=' + encodeURIComponent(key) + '&dates">Date cards <span aria-hidden="true">→</span></a></div>' +
+    chartsGrid(days, charts, true);
+  return html;
+}
+// A person's dates as cards, newest first (#person=NAME&dates)
+function personDatesView(key) {
+  var recs = [];
+  daysInRange().forEach(function (d) { d.rows.forEach(function (r) { if (r.key === key && !state.inactive[key]) recs.push(r); }); });
+  var known = null;
+  for (var i = state.days.length - 1; i >= 0 && !known; i--) {
+    for (var j = 0; j < state.days[i].rows.length; j++) if (state.days[i].rows[j].key === key) { known = state.days[i].rows[j]; break; }
+  }
+  var name = displayName(known ? known.name : key);
+  var team = known ? teamName(known) : "";
+  var html = '<div class="dw-person-head"><a class="dw-back" href="#person=' + encodeURIComponent(key) + '">← ' + esc(name) + "</a>" +
+    '<div class="dw-person-title"><h2 class="dw-person-name">' + esc(name) + " · dates</h2>" +
+    '<p class="dw-sub">' + (team ? esc(team) + " · " : "") + esc(rangeLabel(state.range)) + "</p></div></div>";
+  if (!recs.length) return html + '<p class="dw-empty">No entries for ' + esc(name) + " in these dates. Pick other dates above.</p>";
+  html += '<div class="dw-cards">' + recs.sort(function (a, b) { return a.iso < b.iso ? 1 : -1; }).map(function (r) {
+    var flags = allFlags(r), dt = dateOf(r.iso);
+    var head = '<div class="dw-card__head"><button type="button" class="dw-name" data-goto="' + r.iso + '" title="Open this day">' +
+      WEEKDAYS[dt.getDay()] + ", " + shortDate(r.iso) + "</button>" + typeTag(r.type) +
+      (flags.length ? '<span class="dw-card__count">' + flags.length + " flag" + (flags.length > 1 ? "s" : "") + "</span>" : "") + "</div>";
+    if (r.off && !flags.length) return '<article class="dw-card is-off">' + head + "</article>";
+    var stats = statsGrid([
+      ["TC", val(r, "tc", r.tc || "0")], ["PC", val(r, "pc", r.pc || "0")],
+      ["C Box", val(r, "cbox", r.cbox || "0")],
+      ["S / V", [val(r, "search", r.search || "0"), val(r, "visit", r.visit || "0")].join("/")]
+    ]);
+    var times = '<p class="dw-card__checks"><span><b>Log-in</b> ' +
+      (r.loginM != null ? '<span class="' + (r.bad.login ? "dw-bad" : "") + '">' + fmtClock(r.loginM) + "</span>" : '<span class="dw-muted">—</span>') +
+      "</span><span><b>Log-out</b> " +
+      (r.logoutM != null ? '<span class="' + (r.bad.logout ? "dw-bad" : "") + '">' + fmtClock(r.logoutM) + "</span>" : '<span class="dw-muted">—</span>') +
+      "</span><span><b>Beat plan</b> " + planMark(r) + "</span></p>";
+    var fl = flags.length ? '<div class="dw-card__flags">' + flagList(flags) + "</div>" : "";
+    var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
+    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + fl + remarks + "</article>";
+  }).join("") + "</div>";
   return html;
 }
 
@@ -667,8 +696,13 @@ function homeView(recs) {
     { title: "Visit", sub: avg ? "avg per person visiting" : "team total", v: function (d) { return val(d.visit, d.visitDays); } },
     { title: "Red flags", sub: avg ? "per person working" : "team total", v: function (d) { return val(d.flags, d.work); }, bad: true }
   ];
-  var html = '<div class="dw-homebar"><h2 class="dw-h2">Day wise</h2>' +
-    '<a class="dw-gocards" href="#people">Sales person cards <span aria-hidden="true">→</span></a></div><div class="dw-charts' + (days.length > 10 ? " dw-charts--dense" : "") + '">';
+  return '<div class="dw-homebar"><h2 class="dw-h2">Day wise</h2>' +
+    '<a class="dw-gocards" href="#people">Sales person cards <span aria-hidden="true">→</span></a></div>' +
+    chartsGrid(days, charts, avg);
+}
+// A grid of bar charts, one bar per date. days: [{iso,...}], charts: [{title, sub, v(day), bad}]
+function chartsGrid(days, charts, decimals) {
+  var html = '<div class="dw-charts' + (days.length > 10 ? " dw-charts--dense" : "") + '">';
   // with many days, write every 2nd or 3rd date under the bars so they don't overlap
   var labelStep = days.length > 24 ? 3 : days.length > 12 ? 2 : 1;
   charts.forEach(function (c) {
@@ -678,9 +712,9 @@ function homeView(recs) {
       '<div class="dw-vbars">' + rows.map(function (x, i) {
         var dt = dateOf(x.d.iso);
         var h = max > 0 && x.v ? (x.v / max) * 100 : 0;
-        var shown = x.v == null ? "—" : avg ? round1(x.v) : round2(x.v);
+        var shown = x.v == null ? "—" : decimals ? round1(x.v) : round2(x.v);
         var hideDay = labelStep > 1 && i % labelStep !== 0;
-        return '<button type="button" class="dw-vbar' + (hideDay ? " dw-vbar--nolabel" : "") + '" data-goto="'  + x.d.iso + '" title="' + esc(WEEKDAYS[dt.getDay()] + ", " + shortDate(x.d.iso) + ": " + shown) + '">' +
+        return '<button type="button" class="dw-vbar' + (hideDay ? " dw-vbar--nolabel" : "") + '" data-goto="' + x.d.iso + '" title="' + esc(WEEKDAYS[dt.getDay()] + ", " + shortDate(x.d.iso) + ": " + shown) + '">' +
           '<span class="dw-vbar__val dw-num' + (c.bad && x.v > 0 ? " dw-bad" : "") + '">' + shown + "</span>" +
           '<span class="dw-vbar__track"><span class="dw-vbar__fill' + (c.bad ? " dw-vbar__fill--bad" : "") + '" style="height:' + h + '%"></span></span>' +
           '<span class="dw-vbar__day">' + dt.getDate() + '</span><span class="dw-vbar__wd">' + WEEKDAYS[dt.getDay()].slice(0, 2) + "</span></button>";
@@ -865,7 +899,7 @@ function renderContent() {
   var onCards = !state.person && state.view === "people";
   document.querySelector(".dw-toolbar").hidden = !onCards;
   var html;
-  if (state.person && state.days.length) html = personView(state.person);
+  if (state.person && state.days.length) html = state.personDates && !isSingleDay() ? personDatesView(state.person) : personView(state.person);
   else if (!state.days.length) html = state.error ? "" : (state.loading ? '<p class="dw-empty">Loading the sheet…</p>' : '<p class="dw-empty">No entries in the sheet yet.</p>');
   else if (onCards) {
     var recs = recordsInRange();
@@ -873,7 +907,7 @@ function renderContent() {
   } else html = homeView(recordsInRange());
   // Redrawing replaces the table's scroll box, which would jump back to the top.
   // Keep the scroll position (box and page) when only a row was opened, sorted or filtered, or the data refreshed.
-  var key = (state.person ? "person:" + state.person : state.view) + "|" + (state.range ? state.range.from + "|" + state.range.to : "");
+  var key = (state.person ? "person:" + state.person + (state.personDates ? ":dates" : "") : state.view) + "|" + (state.range ? state.range.from + "|" + state.range.to : "");
   var same = renderContent.lastKey === key;
   renderContent.lastKey = key;
   var boxes = same ? Array.prototype.map.call(document.querySelectorAll("#content .dw-scroll"), function (b) {
@@ -980,9 +1014,10 @@ $("content").addEventListener("click", function (e) {
 
 // A person's page has its own link (#person=NAME), so Back in the browser returns to the list.
 var listScroll = null;
+function personDatesFromHash() { return /^#person=.+&dates$/.test(location.hash); }
 function viewFromHash() { return /^#people$/.test(location.hash) ? "people" : "home"; }
 function personFromHash() {
-  var m = /^#person=(.+)$/.exec(location.hash);
+  var m = /^#person=(.+?)(&dates)?$/.exec(location.hash);
   if (!m) return null;
   try { return decodeURIComponent(m[1]); } catch (_) { return null; }
 }
@@ -995,8 +1030,10 @@ function closePerson() {
   else location.hash = "";
 }
 window.addEventListener("hashchange", function () {
-  var key = personFromHash(), view = key ? state.view : viewFromHash();
-  if (key === state.person && view === state.view) return;
+  var key = personFromHash(), view = key ? state.view : viewFromHash(), dates = personDatesFromHash();
+  if (key === state.person && view === state.view && dates === state.personDates) return;
+  if (key && key === state.person) { state.personDates = dates; state.cal.open = false; renderAll(); window.scrollTo(0, 0); return; }
+  state.personDates = dates;
   var changedPage = view !== state.view && !key;
   state.person = key;
   state.view = view;
@@ -1015,6 +1052,7 @@ window.addEventListener("hashchange", function () {
   listScroll = null;
 });
 state.person = personFromHash();
+state.personDates = personDatesFromHash();
 state.view = viewFromHash();
 $("personFilter").addEventListener("change", function (e) { state.personFilter = e.target.value; renderContent(); });
 $("typeFilter").addEventListener("change", function (e) { state.typeFilter = e.target.value; renderContent(); });
