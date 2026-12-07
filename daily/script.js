@@ -291,7 +291,7 @@ function dayCount(recs) {
   return Object.keys(seen).length;
 }
 function smv(p) {
-  return [showNum(p.search, p.searchDays), showNum(p.meet, p.meetDays), showNum(p.visit, p.visitDays)];
+  return [showNum(p.search, p.searchDays), showNum(p.visit, p.visitDays)];
 }
 function aggregate(recs) {
   var map = {};
@@ -479,7 +479,7 @@ function teamDayView(recs) {
     var stats = statsGrid([
       ["TC", val(r, "tc", r.tc || "0")], ["PC", val(r, "pc", r.pc || "0")],
       ["C Box", val(r, "cbox", r.cbox || "0")],
-      ["S / M / V", [val(r, "search", r.search || "0"), val(r, "meet", r.meet || "0"), val(r, "visit", r.visit || "0")].join("/")]
+      ["S / V", [val(r, "search", r.search || "0"), val(r, "visit", r.visit || "0")].join("/")]
     ]);
     var checks = '<p class="dw-card__checks"><span><b>Beat plan</b> ' + planMark(r) + "</span></p>";
     var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
@@ -545,7 +545,7 @@ function teamRangeView(recs) {
     ]);
     var stats = statsGrid([
       ["TC", showNum(p.tc, p.retailDays)], ["PC", showNum(p.pc, p.retailDays)],
-      ["C Box", showNum(p.cbox, p.retailDays)], ["S / M / V", smv(p).join("/")]
+      ["C Box", showNum(p.cbox, p.retailDays)], ["S / V", smv(p).join("/")]
     ]);
     var plan = '<p class="dw-card__checks"><span><b>Beat plan followed</b> ' + (p.planKnown ? p.planYes + " of " + p.planKnown + " day" + (p.planKnown === 1 ? "" : "s") : "—") + "</span></p>";
     return '<article class="dw-card' + (p.flags ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' + head +
@@ -585,7 +585,7 @@ function personView(key) {
     ? [tile("Type", typeTag(recs[0].type)),
        tile("TC", val(recs[0], "tc", recs[0].tc || "0")), tile("PC", val(recs[0], "pc", recs[0].pc || "0")),
        tile("C Box", val(recs[0], "cbox", recs[0].cbox || "0")),
-       tile("Search / Meet / Visit", [val(recs[0], "search", recs[0].search || "0"), val(recs[0], "meet", recs[0].meet || "0"), val(recs[0], "visit", recs[0].visit || "0")].join(" / ")),
+       tile("Search / Visit", [val(recs[0], "search", recs[0].search || "0"), val(recs[0], "visit", recs[0].visit || "0")].join(" / ")),
        tile("Beat plan", planMark(recs[0])),
        tile("Log-in", recs[0].loginM != null ? fmtClock(recs[0].loginM) : "—", "", recs[0].bad.login ? "dw-bad" : ""),
        tile("Log-out", recs[0].logoutM != null ? fmtClock(recs[0].logoutM) : "—", "", recs[0].bad.logout ? "dw-bad" : ""),
@@ -594,7 +594,7 @@ function personView(key) {
     : [tile("Worked", p.work + " of " + nDays, "days with data" + (p.off ? " · " + p.off + " absent / leave" : "")),
        tile("TC", showNum(p.tc, p.retailDays), wr), tile("PC", showNum(p.pc, p.retailDays), wr),
        tile("C Box", showNum(p.cbox, p.retailDays), wr),
-       tile("Search / Meet / Visit", smv(p).join(" / "), w),
+       tile("Search / Visit", smv(p).join(" / "), w),
        tile("Beat plan followed", p.planKnown ? p.planYes + " of " + p.planKnown : "—", "days"),
        tile("Avg log-in", p.avg.loginM != null ? fmtClock(p.avg.loginM) : "—", "", lateIn ? "dw-bad" : ""),
        tile("Avg log-out", p.avg.logoutM != null ? fmtClock(p.avg.logoutM) : "—", "", earlyOut ? "dw-bad" : ""),
@@ -622,7 +622,7 @@ function personView(key) {
       '<td class="dw-r dw-num dw-big">' + val(r, "pc", r.pc || "0") + "</td>" +
       '<td class="dw-r dw-num">' + val(r, "cbox", r.cbox || "0") + "</td>" +
       "<td>" + dayStrip(r) + "</td>" +
-      '<td class="dw-r dw-num">' + [val(r, "search", r.search || "0"), val(r, "meet", r.meet || "0"), val(r, "visit", r.visit || "0")].join(" / ") + "</td>" +
+      '<td class="dw-r dw-num">' + [val(r, "search", r.search || "0"), val(r, "visit", r.visit || "0")].join(" / ") + "</td>" +
       "<td>" + planMark(r) + "</td>" +
       '<td class="dw-text-cell">' + val(r, "photo") + "</td>" +
       '<td class="dw-text-cell">' + val(r, "nameCheck") + "</td>" +
@@ -630,7 +630,7 @@ function personView(key) {
   }).join("");
   html += '<section class="dw-panel"><h2 class="dw-h2">Day by day</h2>' +
     '<div class="dw-scroll"><table class="dw-team dw-pdays"><thead><tr><th class="dw-sticky-col">Date</th><th>Type</th><th class="dw-r">TC</th><th class="dw-r">PC</th>' +
-    '<th class="dw-r">C Box</th><th>Day (6 AM to midnight)</th><th class="dw-r">Search / Meet / Visit</th><th>Beat plan</th><th>Photo</th><th>Shop name</th>' +
+    '<th class="dw-r">C Box</th><th>Day (6 AM to midnight)</th><th class="dw-r">Search / Visit</th><th>Beat plan</th><th>Photo</th><th>Shop name</th>' +
     '<th class="dw-remarks-col">Remarks</th></tr></thead><tbody>' + rows + "</tbody></table></div></section>";
   return html;
 }
