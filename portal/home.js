@@ -1,7 +1,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var NAMES = { production: "Production Dashboard", distribution: "Distribution Dashboard", daily: "Daily Work Check", targets: "Sales Target Dashboard", admin: "Admin panel" };
+  var NAMES = { production: "Production Dashboard", distribution: "Distribution Dashboard", daily: "Sales Team Report", targets: "Sales Target Dashboard", admin: "Admin panel" };
 
   var denied = new URLSearchParams(location.search).get("denied");
   if (denied) { $("denied").textContent = "You don't have access to " + (NAMES[denied] || "that page") + ". Ask the administrator if you need it."; $("denied").hidden = false; history.replaceState(null, "", "/"); }

@@ -9,8 +9,8 @@ const SESSION_DAYS = 7;
 // The dashboards a user can be given. Keep in step with DASHBOARDS in middleware.js.
 const DASHBOARDS = [
   { key: "production", name: "Production Dashboard", path: "/production/", desc: "Wastage, broken %, sweepage, scrap, RM variance, breakdown, gas, power and manpower" },
-  { key: "distribution", name: "Distribution Dashboard", path: "/distribution/", desc: "Super stockists, stockists and sub stockists, stock in hand and visits" },
-  { key: "daily", name: "Daily Work Check", path: "/daily/", desc: "Sales team field report with red flags" },
+  { key: "distribution", name: "Distribution Dashboard", path: "/distribution/", desc: "Stock in hand of super stockists, stockists and sub stockists, by region, district and item" },
+  { key: "daily", name: "Sales Team Report", path: "/daily/", desc: "Daily field report of the sales team, with red flags" },
   { key: "targets", name: "Sales Target Dashboard", path: "/targets/", desc: "Monthly and weekly target vs achievement by cluster and district" },
 ];
 const KEYS = DASHBOARDS.map((d) => d.key);

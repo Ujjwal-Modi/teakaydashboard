@@ -8,7 +8,7 @@ const { currentUser } = require("./_lib/auth");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 module.exports = async function handler(req, res) {
-  // Login check (also done in middleware.js): only users with Daily Work Check access.
+  // Login check (also done in middleware.js): only users with Sales Team Report access.
   const u = await currentUser(req).catch(() => null);
   if (!u) return res.status(401).json({ error: "Your login has expired. Reload the page to sign in again." });
   if (!u.access.includes("daily")) return res.status(403).json({ error: "You don't have access to this dashboard." });

@@ -4,7 +4,8 @@ One website with a login. Each user signs in with a login ID and password, and s
 
 - **Production Dashboard** (`/production/`)
 - **Distribution Dashboard** (`/distribution/`)
-- **Daily Work Check** (`/daily/`)
+- **Sales Team Report** (`/daily/`), formerly Daily Work Check
+- **Sales Target Dashboard** (`/targets/`)
 - **Admin panel** (`/admin/`): create users, set or reset passwords, tick which dashboards each user can open, switch logins off, delete users.
 
 Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
@@ -32,12 +33,12 @@ Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
 | `production/index.html` | Production dashboard (reads the sheet through `/api/production`) |
 | `distribution/index.html` | Distribution dashboard (reads the Distributor sheet through `/api/distribution`) |
 | `targets/index.html` | Sales Target dashboard (reads the Target sheet through `/api/targets`) |
-| `daily/` | Daily Work Check page (`index.html`, `style.css`, `script.js`) |
+| `daily/` | Sales Team Report page (`index.html`, `style.css`, `script.js`) |
 | `api/auth/*` | Sign in, sign out, who am I, change own password |
 | `api/admin/users.js` | Create, change and delete users (admins only) |
 | `api/production.js`, `api/distribution.js`, `api/targets.js` | Read the sheets on the server for logged-in users |
 | `api/_lib/auth.js` | Shared login code. The list of dashboards is at the top (`DASHBOARDS`) |
-| `api/sheets.js`, `api/_sheet.js` | Daily Work Check data (from your existing project, with the login check added) |
+| `api/sheets.js`, `api/_sheet.js` | Sales Team Report data (from your existing project, with the login check added) |
 
 ## Production sheet: Wrapper tab layout
 
@@ -49,6 +50,10 @@ The Production dashboard reads the sheet's tabs by column position, so don't ins
 | Worked out | H consumption = G × F, J variance = I − H, K wastage in % = J ÷ H, M variance in % = K − L | P = O × N, R = Q − P, S = R ÷ P, U = S − T | X = W × V, Z = X × 3%, AA = X + Z, AC = AB − AA |
 
 The dashboard shows **Variance in %** (red above 0) for each material, plus wastage in %, allowed % and kg. Formulas are filled down to row 998, so new entries only need the input columns. Keep Std per kg columns showing their full decimals (for example 0.024, not 0.02): the dashboard reads values as displayed.
+
+### Production Sheet tab
+
+Columns A–E (Date, Region, Shift, Incharge, SKU) and G (Actual Production in Kg) fill themselves from the Wrapper tab. Type only **F, Standard Production in Kg** (shaded yellow). H, Production Shortfall = F − G, is worked out. Only rows with a standard are compared on the dashboard's **Production** tab (standard, actual, shortfall, % achieved).
 
 ## Set up
 
@@ -67,7 +72,7 @@ The dashboard shows **Variance in %** (red above 0) for each material, plus wast
 | `ADMIN_USER` | Yes | The built-in admin's login ID, for example `ujjwal` |
 | `ADMIN_PASSWORD` | Yes | The built-in admin's password (12+ characters recommended) |
 | `GOOGLE_API_KEY` | Yes | Same as in the old Daily Work Check project |
-| `SHEET_ID`, `LOG_TAB`, `STAFF_TAB` | Optional | Only if you had set them in the old Daily Work Check project |
+| `SHEET_ID`, `LOG_TAB`, `STAFF_TAB` | Optional | The Sales Team Report sheet ("Daily work check" in Drive), its log tab and staff tab, if you had set them in the old Daily Work Check project |
 | `PRODUCTION_SHEET_ID` | Optional | Only if the Production sheet changes |
 | `TARGET_SHEET_ID` | Optional | Only if the Target sheet changes (read with `GOOGLE_API_KEY`) |
 | `DISTRIBUTION_SHEET_ID` | Optional | Only if the Distributor sheet changes (read with `GOOGLE_API_KEY`) |
@@ -90,12 +95,20 @@ Once everything works here, remove or switch off the old separate URLs (the old 
 The Distribution dashboard reads three tabs and recognises each one by its header row, so tab names and column order don't matter:
 
 - **Stock report** (`Stock_Report`): the ERP's Flat Distributor Stock Report, imported as it is. Needs `Stock Date` and `Distributor`; also uses `Distributor Type`, `SuperStockist`, `Employee`, `Product`, `PrimaryCategory`, `PTD`, `Qty( Unit )`, `Qty( StdUnit )` and `Stock Value`. To update: open the tab, **File → Import → Upload**, choose the file, **Replace current sheet**. Rows that appear twice (same date, distributor and item) are counted once.
-- **Distributor list** (`Distributor_View`): `Distributor Name` and `Status` (Active or Inactive), kept by hand. A distributor in the stock report but not in this list counts as Active.
+- **Distributor list** (`Distributor_View`): `Distributor Name` and `Status`, both filled by formulas. Column A lists every distributor and super stockist name in the stock report, so it updates on each import. To mark a distributor Inactive, pick its name in column D ("Inactive distributors"); column B then shows Inactive. Delete it from column D to make it Active again.
 - **Regions** (`Region_Map`): `District`, `Region`, `State`.
 
 A distributor's district is the text after the last comma in its name (`Sahu Agency , JAUNPUR` → Jaunpur), matched to the Region tab ignoring capitals and spaces, with small spelling slips allowed. Names without a district appear under "Names to check" at the bottom of the dashboard.
 
 Stock in hand is each distributor's latest report on or before the "Stock as on" date. A report older than 7 days counts as "Not updated".
+
+## Sales Team Report sheet ("Daily work check")
+
+The page reads the `Daily Log` tab by its header names. The seven check columns (O to U) are yes/no questions, with a Yes/No dropdown from row 395 on:
+
+`Photo wrong or missing?`, `Shop name wrong?`, `Travelled outside his beat?`, `Beat not fully covered?`, `Fake calls (TC) reported?`, `Fake orders (PC) reported?`, `Fake phone number given?`
+
+**Yes raises a red flag**; No or blank doesn't. Older rows keep their original answers: "Not OK", "No photo", a number or a note also raise a flag, while "OK", "No" and "0" don't. Put any proof (shop name, owner, phone) in `Remarks`.
 
 ## Target sheet layout
 

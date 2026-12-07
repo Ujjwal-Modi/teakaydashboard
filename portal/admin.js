@@ -1,7 +1,7 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
-  var SHORT = { production: "Production", distribution: "Distribution", daily: "Daily Work", targets: "Targets" };
+  var SHORT = { production: "Production", distribution: "Distribution", daily: "Sales Team", targets: "Targets" };
   var S = { me: "", root: null, users: [], dashboards: [], editing: null };
 
   function api(method, url, body) {
