@@ -37,7 +37,8 @@ var FLAG_GROUP = {
   first: "Late first activity", last: "Early last activity",
   tc: "TC below target", pc: "PC below target", cbox: "C Box below target",
   search: "Searches below target", meet: "Meetings below target", visit: "Visits below target",
-  offBeat: "Off beat", lessBeat: "Less beat",
+  photo: "Photo wrong or missing", nameCheck: "Shop name wrong",
+  offBeat: "Outside beat", lessBeat: "Beat not fully covered",
   fakeTc: "Fake TC", fakePc: "Fake PC", fakeNo: "Fake number"
 };
 var MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -47,6 +48,13 @@ var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 var LABEL = {};
 var HEADER_TO_KEY = {};
 COLUMNS.forEach(function (c) { LABEL[c[1]] = c[0]; HEADER_TO_KEY[norm(c[0])] = c[1]; });
+// The 7 check columns are now yes/no questions (Yes = problem). Old and new headers both work.
+var CHECKS = [
+  ["photo", "Photo wrong or missing?"], ["nameCheck", "Shop name wrong?"],
+  ["offBeat", "Travelled outside his beat?"], ["lessBeat", "Beat not fully covered?"],
+  ["fakeTc", "Fake calls (TC) reported?"], ["fakePc", "Fake orders (PC) reported?"], ["fakeNo", "Fake phone number given?"]
+];
+CHECKS.forEach(function (c) { HEADER_TO_KEY[norm(c[1])] = c[0]; HEADER_TO_KEY[norm(c[1].replace(/\?$/, ""))] = c[0]; });
 
 // ---------- State ----------
 var state = {
@@ -170,13 +178,12 @@ function ruleFlags(r) {
   if (/meet/.test(type) && num(r.meet) < RULES.minCount) add("meet", "Meetings " + num(r.meet) + " (target " + RULES.minCount + ")");
   if (/visit|distributor/.test(type) && num(r.visit) < RULES.minCount) add("visit", "Visits " + num(r.visit) + " (target " + RULES.minCount + ")");
 
-  ["offBeat", "lessBeat"].forEach(function (k) {
-    var s = norm(r[k]);
-    if (s && !/^(no|ok|okay)$/.test(s)) add(k, LABEL[k] + ": " + r[k]);
-  });
-  ["fakeTc", "fakePc", "fakeNo"].forEach(function (k) {
-    var s = norm(r[k]);
-    if (s && !/^(no|0)$/.test(s)) add(k, LABEL[k] + ": " + r[k]);
+  // Yes (or any other answer, as in older rows: "Not OK", "No photo", a number, a note) raises a flag;
+  // blank, No, OK and 0 don't.
+  CHECKS.forEach(function (c) {
+    var k = c[0], s = norm(r[k]);
+    if (!s || /^(no|ok|okay|0|nil|none|-)$/.test(s)) return;
+    add(k, /^(yes|y)$/.test(s) ? FLAG_GROUP[k] : FLAG_GROUP[k] + ": " + r[k]);
   });
   return flags;
 }
