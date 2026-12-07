@@ -967,7 +967,8 @@ thead .dw-sticky-col {
     gap: 6px;
     width: 100%;
   }
-  .dw-filters input.dw-input {
+  .dw-filters input.dw-input,
+  .dw-filters #personFilter {
     grid-column: 1 / -1;
     width: 100%;
   }

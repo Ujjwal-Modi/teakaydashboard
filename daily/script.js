@@ -71,7 +71,7 @@ var state = {
   sort: "name",
   open: {},
   person: null,          // person key when a person's own page is open (from the link: #person=NAME)
-  query: "",
+  personFilter: "all",   // one sales person (key), or "all"
   typeFilter: "all",
   onlyFlagged: false,
   loading: false,
@@ -258,9 +258,8 @@ function recordsInRange() {
   return out;
 }
 function applyFilters(recs) {
-  var q = norm(state.query);
   return recs.filter(function (r) {
-    return (!q || norm(r.name).indexOf(q) >= 0 || norm(r.remarks).indexOf(q) >= 0) &&
+    return (state.personFilter === "all" || r.key === state.personFilter) &&
       (state.typeFilter === "all" || r.type === state.typeFilter);
   });
 }
@@ -792,10 +791,10 @@ function renderLedger() {
   function perRetail(v) { return retail ? round1(v / retail) : "—"; }
   var single = isSingleDay();
   var attendance = single
-    ? [["Present", work, ""], ["Absent / leave / holiday", off, ""]]
+    ? [["No. of sales person present", work, ""]]
     : avg
-      ? [["Days with data", nDays, ""], ["Present per day", perDay(work), ""], ["Absent / leave per day", perDay(off), ""]]
-      : [["Days with data", nDays, ""], ["Present (person-days)", work, ""], ["Absent / leave (person-days)", off, ""]];
+      ? [["Days with data", nDays, ""], ["No. of sales person present per day", perDay(work), ""]]
+      : [["Days with data", nDays, ""], ["Present (person-days)", work, ""]];
   var items = [["Sales people", nPeople, ""]].concat(attendance).concat([
     [avg ? "Avg TC per retailing day" : "Total calls (TC)", avg ? perRetail(tc) : tc, ""],
     [avg ? "Avg PC per retailing day" : "Productive calls (PC)", avg ? perRetail(pc) : pc, ""],
@@ -812,6 +811,16 @@ function renderLedger() {
   ledger.hidden = false;
 }
 
+// Sales person dropdown: everyone with entries in the chosen dates and team (inactive staff left out)
+function renderPersonFilter() {
+  var names = {};
+  recordsInRange().forEach(function (r) { if (!names[r.key]) names[r.key] = displayName(r.name); });
+  var keys = Object.keys(names).sort(function (a, b) { return names[a].localeCompare(names[b]); });
+  if (state.personFilter !== "all" && keys.indexOf(state.personFilter) < 0) state.personFilter = "all";
+  $("personFilter").innerHTML = '<option value="all">All sales persons</option>' + keys.map(function (k) {
+    return '<option value="' + esc(k) + '"' + (k === state.personFilter ? " selected" : "") + ">" + esc(names[k]) + "</option>";
+  }).join("");
+}
 function renderTypeFilter() {
   var types = {};
   recordsInRange().forEach(function (r) { if (r.type) types[r.type] = true; });
@@ -876,6 +885,7 @@ function renderAll() {
   renderControls();
   renderCalendar();
   renderLedger();
+  renderPersonFilter();
   renderTypeFilter();
   renderAlert();
   renderContent();
@@ -973,7 +983,7 @@ window.addEventListener("hashchange", function () {
   listScroll = null;
 });
 state.person = personFromHash();
-$("search").addEventListener("input", function (e) { state.query = e.target.value; renderContent(); });
+$("personFilter").addEventListener("change", function (e) { state.personFilter = e.target.value; renderContent(); });
 $("typeFilter").addEventListener("change", function (e) { state.typeFilter = e.target.value; renderContent(); });
 $("onlyFlagged").addEventListener("change", function (e) { state.onlyFlagged = e.target.checked; renderContent(); });
 
