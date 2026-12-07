@@ -1,4 +1,4 @@
-// Daily Work Check dashboard — plain JavaScript, no libraries.
+// Sales Team Report dashboard — plain JavaScript, no libraries.
 // Data comes from /api/sheets (Daily Log rows grouped by date, plus the Staff tab with teams).
 
 // ---------- Settings ----------
@@ -29,6 +29,7 @@ var COLUMNS = [
   ["Photo Check", "photo"], ["Name Check", "nameCheck"],
   ["off Beats", "offBeat"], ["Less Beats", "lessBeat"],
   ["Fake TC", "fakeTc"], ["Fake PC", "fakePc"], ["Fake No", "fakeNo"],
+  ["Distributor stock not taken?", "stockMissed"],
   ["Remarks", "remarks"]
 ];
 // How each rule is named when flags are counted over several days
@@ -39,7 +40,8 @@ var FLAG_GROUP = {
   search: "Searches below target", meet: "Meetings below target", visit: "Visits below target",
   photo: "Photo wrong or missing", nameCheck: "Shop name wrong",
   offBeat: "Outside beat", lessBeat: "Beat not fully covered",
-  fakeTc: "Fake TC", fakePc: "Fake PC", fakeNo: "Fake number"
+  fakeTc: "Fake TC", fakePc: "Fake PC", fakeNo: "Fake number",
+  stockMissed: "Distributor stock not taken"
 };
 var MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 var MONTH_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -52,7 +54,8 @@ COLUMNS.forEach(function (c) { LABEL[c[1]] = c[0]; HEADER_TO_KEY[norm(c[0])] = c
 var CHECKS = [
   ["photo", "Photo wrong or missing?"], ["nameCheck", "Shop name wrong?"],
   ["offBeat", "Travelled outside his beat?"], ["lessBeat", "Beat not fully covered?"],
-  ["fakeTc", "Fake calls (TC) reported?"], ["fakePc", "Fake orders (PC) reported?"], ["fakeNo", "Fake phone number given?"]
+  ["fakeTc", "Fake calls (TC) reported?"], ["fakePc", "Fake orders (PC) reported?"], ["fakeNo", "Fake phone number given?"],
+  ["stockMissed", "Distributor stock not taken?"]
 ];
 CHECKS.forEach(function (c) { HEADER_TO_KEY[norm(c[1])] = c[0]; HEADER_TO_KEY[norm(c[1].replace(/\?$/, ""))] = c[0]; });
 
