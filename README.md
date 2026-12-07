@@ -104,11 +104,13 @@ Stock in hand is each distributor's latest report on or before the "Stock as on"
 
 ## Sales Team Report sheet ("Daily work check")
 
-The page reads the `Daily Log` tab by its header names. The seven check columns (O to U) are yes/no questions, with a Yes/No dropdown from row 395 on:
+The page reads the `Daily Log` tab by its header names. The eight check columns (O to V) are yes/no questions, with a Yes/No dropdown from row 395 on:
 
-`Photo wrong or missing?`, `Shop name wrong?`, `Travelled outside his beat?`, `Beat not fully covered?`, `Fake calls (TC) reported?`, `Fake orders (PC) reported?`, `Fake phone number given?`
+`Photo wrong or missing?`, `Shop name wrong?`, `Travelled outside his beat?`, `Beat not fully covered?`, `Fake calls (TC) reported?`, `Fake orders (PC) reported?`, `Fake phone number given?`, and in column V `Distributor stock not taken?`
 
 **Yes raises a red flag**; No or blank doesn't. Older rows keep their original answers: "Not OK", "No photo", a number or a note also raise a flag, while "OK", "No" and "0" don't. Put any proof (shop name, owner, phone) in `Remarks`.
+
+The `Staff` tab has `Sales Person Name`, `Team` and `Status` (Active or Inactive, from a dropdown). Anyone set to **Inactive** is left out of the Sales Team Report completely: no card, and not counted in any total.
 
 ## Target sheet layout
 

@@ -62,14 +62,14 @@ async function readStaff() {
   const sheetId = process.env.SHEET_ID || DEFAULT_SHEET_ID;
   const staffTab = process.env.STAFF_TAB || DEFAULT_STAFF_TAB;
   if (!key) return [];
-  const range = encodeURIComponent("'" + staffTab.replace(/'/g, "''") + "'!A2:B");
+  const range = encodeURIComponent("'" + staffTab.replace(/'/g, "''") + "'!A2:C");
   try {
     const r = await fetch("https://sheets.googleapis.com/v4/spreadsheets/" + sheetId + "/values/" + range + "?key=" + key);
     if (!r.ok) return [];
     const data = await r.json();
     return (data.values || [])
       .filter((row) => row[0] && String(row[0]).trim())
-      .map((row) => ({ name: String(row[0]).trim(), team: String(row[1] || "").trim() }));
+      .map((row) => ({ name: String(row[0]).trim(), team: String(row[1] || "").trim(), active: !/^\s*inactive\s*$/i.test(String(row[2] || "")) }));
   } catch (_) {
     return [];
   }

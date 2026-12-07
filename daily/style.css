@@ -790,9 +790,12 @@ thead .dw-sticky-col {
   max-width: 170px;
 }
 
-/* ---------- Phone cards (hidden on larger screens) ---------- */
+/* ---------- Person cards (Team, Summary and Full sheet) ---------- */
 .dw-cards {
-  display: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  align-items: start;
 }
 .dw-card {
   background: var(--surface);
@@ -1420,9 +1423,11 @@ thead .dw-sticky-col {
 
 /* Dark mode: keep "dark blue = productive / active" the same as in light mode */
 
-/* ---------- Never let long text widen a card (phones) ---------- */
-.dw-cards {
-  grid-template-columns: minmax(0, 1fr);
+/* ---------- Never let long text widen a card ---------- */
+@media (max-width: 760px) {
+  .dw-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .dw-card,
 .dw-card > * {
@@ -1575,3 +1580,76 @@ thead .dw-sticky-col {
 }
 /* the arrow now sits after the name, so nothing under the name needs indenting */
 .dw-flagcount, .dw-teamlabel { margin-left: 0; }
+
+/* ---------- Sort bar and card details ---------- */
+.dw-sortbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.dw-sortbar__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.dw-sortbar .dw-sort {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+  text-decoration: none;
+}
+.dw-sortbar .dw-sort.is-on {
+  border-color: var(--red, var(--accent));
+  background: color-mix(in srgb, var(--red, var(--accent)) 8%, var(--surface));
+  text-decoration: none;
+}
+.dw-cards-note {
+  margin: -4px 0 10px;
+}
+.dw-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.dw-card:hover {
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+.dw-card .dw-prod {
+  min-width: 0;
+}
+.dw-card .dw-stats + .dw-stats {
+  margin-top: -4px;
+}
+.dw-card .dw-detail__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+.dw-card .dw-detail__item {
+  min-width: 0;
+}
+.dw-card .dw-detail__item dt {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.dw-card .dw-detail__item dd {
+  margin: 1px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.dw-trend--calls {
+  margin-top: 18px;
+}
+.dw-toolbar {
+  justify-content: flex-end;
+}
+
+.dw-panel > .dw-h2 {
+  margin-bottom: 10px;
+}
