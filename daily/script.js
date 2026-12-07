@@ -668,16 +668,19 @@ function homeView(recs) {
     { title: "Red flags", sub: avg ? "per person working" : "team total", v: function (d) { return val(d.flags, d.work); }, bad: true }
   ];
   var html = '<div class="dw-homebar"><h2 class="dw-h2">Day wise</h2>' +
-    '<a class="dw-gocards" href="#people">Sales person cards <span aria-hidden="true">→</span></a></div><div class="dw-charts' + (days.length > 10 ? " dw-charts--wide" : "") + '">';
+    '<a class="dw-gocards" href="#people">Sales person cards <span aria-hidden="true">→</span></a></div><div class="dw-charts' + (days.length > 10 ? " dw-charts--dense" : "") + '">';
+  // with many days, write every 2nd or 3rd date under the bars so they don't overlap
+  var labelStep = days.length > 24 ? 3 : days.length > 12 ? 2 : 1;
   charts.forEach(function (c) {
     var rows = days.map(function (d) { return { d: d, v: c.v(d) }; });
     var max = Math.max.apply(null, [0].concat(rows.map(function (x) { return x.v || 0; })));
     html += '<section class="dw-panel dw-chart"><h3 class="dw-chart__title">' + c.title + ' <span class="dw-chart__sub">' + c.sub + "</span></h3>" +
-      '<div class="dw-vbars">' + rows.map(function (x) {
+      '<div class="dw-vbars">' + rows.map(function (x, i) {
         var dt = dateOf(x.d.iso);
         var h = max > 0 && x.v ? (x.v / max) * 100 : 0;
         var shown = x.v == null ? "—" : avg ? round1(x.v) : round2(x.v);
-        return '<button type="button" class="dw-vbar" data-goto="' + x.d.iso + '" title="' + esc(WEEKDAYS[dt.getDay()] + ", " + shortDate(x.d.iso) + ": " + shown) + '">' +
+        var hideDay = labelStep > 1 && i % labelStep !== 0;
+        return '<button type="button" class="dw-vbar' + (hideDay ? " dw-vbar--nolabel" : "") + '" data-goto="'  + x.d.iso + '" title="' + esc(WEEKDAYS[dt.getDay()] + ", " + shortDate(x.d.iso) + ": " + shown) + '">' +
           '<span class="dw-vbar__val dw-num' + (c.bad && x.v > 0 ? " dw-bad" : "") + '">' + shown + "</span>" +
           '<span class="dw-vbar__track"><span class="dw-vbar__fill' + (c.bad ? " dw-vbar__fill--bad" : "") + '" style="height:' + h + '%"></span></span>' +
           '<span class="dw-vbar__day">' + dt.getDate() + '</span><span class="dw-vbar__wd">' + WEEKDAYS[dt.getDay()].slice(0, 2) + "</span></button>";
