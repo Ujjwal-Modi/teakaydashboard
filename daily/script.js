@@ -685,13 +685,14 @@ function homeView(recs) {
   // add up each date (people who were off don't count)
   var byDay = {};
   recs.forEach(function (r) {
-    var d = byDay[r.iso] || (byDay[r.iso] = { iso: r.iso, work: 0, retail: 0, searchDays: 0, visitDays: 0, tc: 0, pc: 0, cbox: 0, search: 0, visit: 0, flags: 0 });
+    var d = byDay[r.iso] || (byDay[r.iso] = { iso: r.iso, work: 0, retail: 0, searchDays: 0, visitDays: 0, svDays: 0, tc: 0, pc: 0, cbox: 0, search: 0, visit: 0, flags: 0 });
     d.flags += allFlags(r).length;
     if (r.off) return;
     d.work++;
     if (r.isRetail) d.retail++;
     if (r.isSearch) d.searchDays++;
     if (r.isVisit) d.visitDays++;
+    if (r.isSearch || r.isVisit) d.svDays++;
     d.tc += r.tcN; d.pc += r.pcN; d.cbox += r.cboxN; d.search += num(r.search); d.visit += num(r.visit);
   });
   var days = Object.keys(byDay).sort().map(function (k) { return byDay[k]; });
@@ -700,6 +701,7 @@ function homeView(recs) {
     { title: "TC", sub: avg ? "avg per person retailing" : "team total", v: function (d) { return val(d.tc, d.retail); } },
     { title: "PC", sub: avg ? "avg per person retailing" : "team total", v: function (d) { return val(d.pc, d.retail); } },
     { title: "C Box", sub: avg ? "avg per person retailing" : "team total", v: function (d) { return val(d.cbox, d.retail); } },
+    { title: "Search + Visit", sub: avg ? "avg per person searching or visiting" : "team total", v: function (d) { return val(d.search + d.visit, d.svDays); } },
     { title: "Search", sub: avg ? "avg per person searching" : "team total", v: function (d) { return val(d.search, d.searchDays); } },
     { title: "Visit", sub: avg ? "avg per person visiting" : "team total", v: function (d) { return val(d.visit, d.visitDays); } },
     { title: "Red flags", sub: avg ? "per person working" : "team total", v: function (d) { return val(d.flags, d.work); }, bad: true }
