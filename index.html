@@ -1,42 +1,515 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Teakay Dashboards</title>
+<title>Sales Target Dashboard · Teakay</title>
 <link rel="icon" href="/portal/teakay-logo.jpg">
-<link rel="stylesheet" href="/portal/portal.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --red: #bf0006; --red-dark: #8e0005; --ink: #302e2e; --muted: #6f6767; --line: #eadfdf; --paper: #fff; --bg: #faf6f5;
+  --blush: #fff5f5; --rose: #f8e5e6; --gold: #c9973f;
+  --good: #2e7d4f; --good-bg: #e7f3ec; --warn: #b86e00; --warn-bg: #fff1dc; --bad: #bf0006; --bad-bg: #fff5f5;
+  --track: #f1e8e8; --target: #d9cccc; --future: #e9e3e3;
+  --display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --body: "Work Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--body); font-variant-numeric: tabular-nums; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
+.band { background: #fff; border-bottom: 4px solid var(--red); }
+.band-in { max-width: 1400px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.band img { height: 58px; width: auto; display: block; }
+.band h1 { margin: 0; flex: 1; min-width: 220px; font: 400 28px/1.05 var(--display); text-transform: uppercase; letter-spacing: .5px; color: var(--red); }
+.upd { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.upd.err { color: var(--bad); }
+.reload { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.reload:hover { border-color: var(--red); color: var(--red); }
+
+main { max-width: 1400px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
+.filters { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.f { display: flex; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.f select, .f input { font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 10rem; }
+.f select:focus, .f input:focus { border-color: var(--red); outline: none; }
+.btn { border: 1.5px solid var(--red); color: var(--red); background: #fff; border-radius: 999px; padding: 7px 16px; font-weight: 600; cursor: pointer; }
+.btn:hover:not(:disabled) { background: var(--blush); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.msg { background: #fff; border: 1px dashed var(--line); border-radius: 10px; padding: 32px; text-align: center; color: var(--muted); }
+.msg.err { border-style: solid; border-left: 4px solid var(--bad); color: var(--bad); background: var(--bad-bg); text-align: left; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr)); gap: 10px; }
+.tile { background: #fff; border: 1px solid var(--line); border-top: 3px solid var(--red); border-radius: 10px; padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tile .lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.tile .big { font: 400 30px/1.1 var(--display); letter-spacing: .3px; display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.tile .big small { font: 500 13px var(--body); color: var(--muted); letter-spacing: 0; }
+.tile .sub { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.good { color: var(--good) !important; } .warn { color: var(--warn) !important; } .bad { color: var(--bad) !important; }
+.pill { font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.pill.good { background: var(--good-bg); } .pill.warn { background: var(--warn-bg); } .pill.bad { background: var(--bad-bg); }
+.pill.idle { color: var(--muted); background: #f4efee; }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 14px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.card h2 { margin: 0; font: 400 19px/1.15 var(--display); text-transform: uppercase; letter-spacing: .4px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { display: inline-block; width: 14px; height: 9px; border-radius: 2px; }
+.key i.tg { background: var(--target); } .key i.ac { background: var(--good); } .key i.ex { width: 2px; height: 12px; background: var(--ink); border-radius: 0; }
+
+/* horizontal progress rows (clusters) */
+.hb { display: flex; flex-direction: column; gap: 12px; }
+.hb-row { display: grid; grid-template-columns: minmax(7rem, 9rem) 1fr minmax(8.5rem, auto); gap: 4px 12px; align-items: center; }
+.hb-name { font-weight: 600; overflow-wrap: anywhere; }
+.hb-name button { border: 0; background: none; padding: 0; font-weight: 600; cursor: pointer; text-align: left; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hb-name button:hover { color: var(--red); }
+.track { position: relative; height: 16px; background: var(--track); border-radius: 4px; overflow: visible; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--good); max-width: 100%; }
+.fill.warn { background: var(--warn); } .fill.bad { background: var(--bad); }
+.over { position: absolute; top: -3px; right: -4px; font-size: 11px; font-weight: 700; color: var(--good); }
+.exp { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.hb-num { font-size: 13px; text-align: right; white-space: nowrap; }
+.hb-num b { font-weight: 700; }
+
+/* weekly columns */
+.wk { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 12px; align-items: end; }
+.wk-col { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; }
+.wk-bars { position: relative; width: 100%; height: 190px; padding-top: 20px; display: flex; align-items: flex-end; justify-content: center; gap: 6px; border-bottom: 1px solid var(--target); }
+.wk-bar { width: min(34px, 40%); border-radius: 4px 4px 0 0; background: var(--target); position: relative; }
+.wk-bar.ac { background: var(--good); } .wk-bar.ac.warn { background: var(--warn); } .wk-bar.ac.bad { background: var(--bad); }
+.wk-bar span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; padding-bottom: 2px; }
+.wk-col.now .wk-bars { background: linear-gradient(var(--blush), var(--blush)); border-radius: 6px 6px 0 0; }
+.wk-lbl { font-weight: 600; font-size: 13px; text-align: center; }
+.wk-dates { font-size: 12px; color: var(--muted); text-align: center; }
+.wk-col.sel .wk-lbl { color: var(--red); }
+.wk-col button { all: unset; cursor: pointer; display: contents; }
+
+/* month bars */
+.mo { display: flex; gap: 14px; align-items: flex-end; overflow-x: auto; padding-bottom: 2px; }
+.mo .wk-col { flex: 0 0 auto; width: 92px; }
+
+/* district cards page */
+.viewbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.viewbar h2 { margin: 0; font: 400 22px/1.15 var(--display); text-transform: uppercase; letter-spacing: .4px; }
+.viewbar .sub { font-size: 13px; color: var(--muted); }
+.back { border: 0; background: none; padding: 0; color: var(--red); font-weight: 600; cursor: pointer; font-size: 14px; }
+.back:hover { text-decoration: underline; }
+.go { border: 0; background: var(--red); color: #fff; border-radius: 999px; padding: 8px 18px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.go:hover { background: var(--red-dark); }
+.dcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr)); gap: 12px; }
+.dcard { all: unset; box-sizing: border-box; cursor: pointer; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--target); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.dcard:hover { border-color: var(--red); box-shadow: 0 2px 10px rgba(191, 0, 6, .08); }
+.dcard:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.dcard.st-good { border-left-color: var(--good); } .dcard.st-warn { border-left-color: var(--warn); } .dcard.st-bad { border-left-color: var(--bad); }
+.dcard-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dcard-name { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.dcard-cl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dcard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 8px; }
+.dcard-stats div { padding: 7px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dcard-stats div + div { border-left: 1px solid var(--line); }
+.dcard-stats span { font-size: 10px; overflow-wrap: anywhere; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); line-height: 1.2; }
+.dcard-stats b { font: 400 21px/1.1 var(--display); letter-spacing: .3px; white-space: nowrap; }
+.dcard .mini { width: 100%; height: 6px; }
+.clhead { margin: 8px 0 -2px; font: 400 17px/1.15 var(--display); text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+
+/* district table */
+.tablebox { overflow: auto; max-height: 34rem; border: 1px solid var(--line); border-radius: 8px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+th { position: sticky; top: 0; z-index: 2; background: #fff; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); padding: 9px 10px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+th button { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+th button.on { color: var(--red); text-decoration-style: solid; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
+td.n, th.n { text-align: right; }
+td.dist { font-weight: 600; position: sticky; left: 0; background: #fff; z-index: 1; white-space: normal; min-width: 9rem; }
+th.dist { position: sticky; left: 0; z-index: 3; }
+tr.sub td { background: #fdf6f5; font-weight: 700; border-bottom: 2px solid var(--line); }
+tr.sub td.dist { background: #fdf6f5; }
+tr.tot td { background: #f8eeee; font-weight: 700; position: sticky; bottom: 0; z-index: 1; border-top: 2px solid var(--line); }
+tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
+.pc { display: inline-flex; align-items: center; gap: 6px; }
+.mini { width: 52px; height: 6px; background: var(--track); border-radius: 3px; overflow: hidden; display: inline-block; }
+.mini i { display: block; height: 100%; background: var(--good); }
+.mini i.warn { background: var(--warn); } .mini i.bad { background: var(--bad); }
+.wcell { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.wcell small { font-size: 11px; }
+.muted { color: var(--muted); }
+.cl { font-size: 12px; color: var(--muted); font-weight: 500; display: block; }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.search { border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 14px; min-width: 200px; }
+.search:focus { border-color: var(--red); outline: none; }
+
+.skel { color: transparent !important; background: linear-gradient(90deg, var(--track), #fff, var(--track)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: 6px; }
+@keyframes sk { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+
+@media (max-width: 720px) {
+  .band img { height: 42px; } .band h1 { font-size: 22px; }
+  main { padding: 14px 12px 36px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tile .big { font-size: 24px; }
+  .f select, .f input { min-width: 0; width: 100%; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .hb-row { grid-template-columns: 1fr auto; }
+  .hb-row .track { grid-column: 1 / -1; grid-row: 2; }
+  .wk-bars { height: 150px; }
+  .wk { gap: 6px; } .wk .pill { font-size: 11px; padding: 1px 6px; }
+  .search { min-width: 0; width: 100%; }
+}
+</style>
 </head>
 <body>
-<header class="top">
-  <div class="top-inner">
-    <img class="logo" src="/portal/teakay-logo.jpg" alt="Teakay">
-    <div class="titles"><h1>Teakay Dashboards</h1><p id="hello">&nbsp;</p></div>
-    <div class="who">
-      <button class="btn ghost small" id="pwBtn" type="button" hidden>Change password</button>
-      <a class="btn small" href="/api/auth/logout">Log out</a>
-    </div>
+<script src="/portal/bar.js" defer></script>
+<header class="band">
+  <div class="band-in">
+    <img src="/portal/teakay-logo.jpg" alt="Teakay">
+    <h1>Sales Target Dashboard</h1>
+    <div class="upd" id="upd"><span id="updText">Loading…</span><button type="button" class="reload" id="reload">Reload</button></div>
   </div>
 </header>
+
 <main>
-  <p class="err" id="denied" hidden></p>
-  <h2 class="section-h">Your dashboards</h2>
-  <div class="cards" id="cards"><div class="empty">Loading…</div></div>
+  <div class="filters">
+    <label class="f"><span>Month</span><select id="fMonth" aria-label="Month"></select></label>
+    <label class="f"><span>Week</span><select id="fWeek" aria-label="Week"></select></label>
+    <label class="f"><span>Cluster</span><select id="fCluster" aria-label="Cluster"></select></label>
+    <button type="button" class="btn" id="reset">Reset</button>
+  </div>
+
+  <div class="viewbar" id="viewbar" hidden>
+    <div><button type="button" class="back" id="back"></button><h2 id="viewTitle"></h2><div class="sub" id="viewSub"></div></div>
+  </div>
+
+  <div id="error" class="msg err" hidden></div>
+  <div id="empty" class="msg" hidden></div>
+
+  <div id="dash" hidden>
+    <section class="tiles" id="tiles" aria-label="Summary"></section>
+
+    <div class="viewbar" id="goCardsBar" style="margin-top:16px;justify-content:flex-end">
+      <button type="button" class="go" id="goCards">District cards <span aria-hidden="true">→</span></button>
+    </div>
+
+    <div class="grid" style="margin-top:16px">
+      <article class="card" id="cardCluster">
+        <div class="card-head"><h2 id="hbTitle">Cluster wise</h2>
+          <div class="key"><span><i class="ac"></i>Achieved</span></div></div>
+        <div class="hb" id="hb"></div>
+      </article>
+      <article class="card" id="cardNp">
+        <div class="card-head"><h2 id="npTitle">New distributors</h2>
+          <div class="key"><span><i class="ac"></i>Achieved of target (month)</span></div></div>
+        <div class="hb" id="np"></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>Week wise</h2>
+          <div class="key"><span><i class="tg"></i>Target</span><span><i class="ac"></i>Achieved</span></div></div>
+        <div class="wk" id="wk"></div>
+      </article>
+    </div>
+
+    <article class="card" style="margin-top:16px">
+      <div class="card-head"><h2>Month on month</h2>
+        <div class="key"><span><i class="tg"></i>Target</span><span><i class="ac"></i>Achieved</span></div></div>
+      <div class="mo" id="mo"></div>
+    </article>
+  </div>
+
+  <div id="cardsView" hidden>
+    <div class="dcards" id="dcards"></div>
+  </div>
 </main>
 
-<dialog id="pwDlg">
-  <form id="pwForm" method="dialog" novalidate>
-    <h2>Change your password</h2>
-    <label class="field"><span>Current password</span><input type="password" id="pwCur" autocomplete="current-password"></label>
-    <label class="field"><span>New password</span><input type="password" id="pwNew" autocomplete="new-password"></label>
-    <label class="field"><span>New password again</span><input type="password" id="pwNew2" autocomplete="new-password"></label>
-    <p class="hint">At least 8 characters. Your other devices will be signed out.</p>
-    <p class="err" id="pwErr" hidden></p>
-    <p class="okmsg" id="pwOk" hidden>Password changed.</p>
-    <div class="dlg-foot"><button class="btn ghost" type="button" id="pwCancel">Close</button><button class="btn solid" type="submit" id="pwSave">Save</button></div>
-  </form>
-</dialog>
-<script src="/portal/home.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const num = (v) => { if (typeof v === "number") return Number.isFinite(v) ? v : null; const s = String(v ?? "").replace(/[,\s%]/g, ""); if (s === "" || s === "-") return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+  const fmt = (v, d = 0) => (v == null || !Number.isFinite(v) ? "—" : v.toLocaleString("en-IN", { maximumFractionDigits: d, minimumFractionDigits: 0 }));
+  const pctOf = (a, t) => (t ? (a / t) * 100 : null);
+  const fmtPct = (p) => (p == null ? "—" : (p >= 100 ? Math.round(p) : Math.round(p * 10) / 10) + "%");
+  const today = new Date();
+  const todayKey = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0");
+
+  // ---------- reading the sheet ----------
+  // Each month tab: a title row (week date ranges), a header row with "Cluster", "District", "Total Tgt", "Ach Target",
+  // "Week 1 Tgt", "Week 1 Ach" … "New Party Tgt", "New Party Ach", then one row per district and a "Total" row.
+  // Columns are found by their header text, so adding or moving a column in the sheet doesn't break this.
+  function parseMonth(m) {
+    const v = m.values || [];
+    const h = v.findIndex((r) => r.some((c) => /^\s*district\s*$/i.test(String(c))));
+    if (h < 0) return null;
+    const head = v[h].map((c) => String(c).trim());
+    const top = (v[h - 1] || []).map((c) => String(c).trim());
+    const col = (re) => head.findIndex((c) => re.test(c));
+    const iC = col(/^cluster$/i), iD = col(/^district$/i), iT = col(/^total\s*t(ar)?g(e)?t$/i), iA = col(/^ach/i);
+    const iNT = col(/new\s*party\s*t(ar)?g/i), iNA = col(/new\s*party\s*ach/i);
+    const weeks = [];
+    for (let n = 1; n <= 6; n++) {
+      const t = col(new RegExp("^week\\s*" + n + "\\s*t(ar)?g", "i")), a = col(new RegExp("^week\\s*" + n + "\\s*ach", "i"));
+      if (t < 0) break;
+      const label = top[t] || "";
+      const d = label.match(/(\d{1,2})\D+?(\d{1,2})/);
+      weeks.push({ n, t, a, label, from: d ? +d[1] : null, to: d ? +d[2] : null });
+    }
+    const [y, mo] = m.month.split("-").map(Number);
+    const days = new Date(y, mo, 0).getDate();
+    weeks.forEach((w, i) => { if (w.from == null) { w.from = i * 7 + 1; w.to = i === weeks.length - 1 ? days : (i + 1) * 7; } });
+    const rows = [];
+    for (const r of v.slice(h + 1)) {
+      const cluster = String(r[iC] ?? "").trim(), district = String(r[iD] ?? "").trim();
+      if (!district || !cluster || /^total$/i.test(cluster) || /^total$/i.test(district)) continue;
+      const wk = weeks.map((w) => ({ tgt: num(r[w.t]) || 0, ach: w.a >= 0 ? num(r[w.a]) : null }));
+      let ach = iA >= 0 ? num(r[iA]) : null;
+      if (ach == null) ach = wk.reduce((s, w) => s + (w.ach || 0), 0);
+      rows.push({
+        cluster, district, tgt: iT >= 0 ? num(r[iT]) || 0 : wk.reduce((s, w) => s + w.tgt, 0), ach: ach || 0, wk,
+        npT: iNT >= 0 ? num(r[iNT]) || 0 : 0, npA: iNA >= 0 ? num(r[iNA]) || 0 : 0,
+      });
+    }
+    return { title: m.title, month: m.month, y, mo, days, weeks, rows };
+  }
+
+  // ---------- state ----------
+  let MONTHS = [];
+  // view: "home" (summary), "cards" (a card per district) or "district" (one district's page)
+  const S = { month: null, week: 0, cluster: "All", view: "home", district: null };
+  let lastPage = "";
+  const readHash = () => {
+    const p = new URLSearchParams(location.hash.slice(1));
+    if (p.get("m")) S.month = p.get("m");
+    S.week = +(p.get("w") || 0);
+    S.cluster = p.get("c") || "All";
+    S.district = p.get("d") || null;
+    S.view = S.district ? "district" : p.get("v") === "cards" ? "cards" : "home";
+  };
+  const writeHash = () => {
+    const p = new URLSearchParams();
+    if (S.month) p.set("m", S.month);
+    if (S.week) p.set("w", S.week);
+    if (S.cluster !== "All") p.set("c", S.cluster);
+    if (S.view === "cards") p.set("v", "cards");
+    if (S.view === "district" && S.district) p.set("d", S.district);
+    const h = "#" + p.toString();
+    // a new page (summary / cards / district) gets its own Back-button step; filter changes don't
+    const page = S.view + ":" + (S.district || "");
+    if (h !== location.hash) history[page !== lastPage && lastPage ? "pushState" : "replaceState"](null, "", h);
+    lastPage = page;
+  };
+
+  // How far through a period today is: 0 (not started) to 1 (over)
+  function progress(M, from, to) {
+    const key = M.month;
+    if (key < todayKey) return 1;
+    if (key > todayKey) return 0;
+    const d = today.getDate();
+    if (d < from) return 0;
+    if (d > to) return 1;
+    return (d - from + 1) / (to - from + 1);
+  }
+  // Colour: a finished period is judged against its target; a running one against what's expected by today
+  function status(ach, tgt, prog) {
+    if (!tgt) return ach > 0 ? "good" : "idle";
+    if (prog <= 0) return "idle";
+    const base = prog >= 1 ? tgt : tgt * prog;
+    const r = ach / base;
+    return r >= 1 ? "good" : r >= 0.75 ? "warn" : "bad";
+  }
+
+  // ---------- load ----------
+  async function load() {
+    $("reload").disabled = true;
+    try {
+      const r = await fetch("/api/targets", { cache: "no-store" });
+      if (r.status === 401) { location.replace("/login?next=" + encodeURIComponent(location.pathname + location.hash)); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Could not load the Target sheet (" + r.status + ").");
+      MONTHS = (j.months || []).map(parseMonth).filter((m) => m && m.rows.length);
+      $("error").hidden = true;
+      $("upd").classList.remove("err");
+      $("updText").textContent = "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+      if (!MONTHS.some((m) => m.month === S.month)) S.month = (MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1] || {}).month || null;
+      render();
+    } catch (e) {
+      $("upd").classList.add("err");
+      $("updText").textContent = "Couldn't update";
+      if (!MONTHS.length) { $("error").textContent = e.message; $("error").hidden = false; $("dash").hidden = true; }
+    } finally { $("reload").disabled = false; }
+  }
+
+  // ---------- render ----------
+  function render() {
+    if (!MONTHS.length) { $("dash").hidden = true; $("empty").hidden = false; $("empty").textContent = "No month tabs found in the Target sheet. Name each tab like “Dec 2026”."; return; }
+    $("empty").hidden = true;
+    const M = MONTHS.find((m) => m.month === S.month);
+    const clusters = [...new Set(M.rows.map((r) => r.cluster))];
+    if (S.cluster !== "All" && !clusters.includes(S.cluster)) S.cluster = "All";
+    if (S.week > M.weeks.length) S.week = 0;
+
+    $("fMonth").replaceChildren(...MONTHS.slice().reverse().map((m) => new Option(MON[m.mo - 1] + " " + m.y + (m.month === todayKey ? " (this month)" : ""), m.month)));
+    $("fMonth").value = S.month;
+    $("fWeek").replaceChildren(new Option("Whole month", 0), ...M.weeks.map((w) => new Option("Week " + w.n + (w.label ? " · " + w.label : ""), w.n)));
+    $("fWeek").value = S.week;
+    $("fCluster").replaceChildren(new Option("All clusters", "All"), ...clusters.map((c) => new Option(c, c)));
+    $("fCluster").value = S.cluster;
+    $("reset").disabled = S.week === 0 && S.cluster === "All" && S.month === ((MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month);
+    writeHash();
+
+    if (S.view === "district" && !M.rows.some((r) => r.district === S.district)) S.view = "cards";
+    const one = S.view === "district";
+    const rows = M.rows.filter((r) => one ? r.district === S.district : S.cluster === "All" || r.cluster === S.cluster);
+    const W = S.week ? M.weeks[S.week - 1] : null;
+    const from = W ? W.from : 1, to = W ? W.to : M.days;
+    const prog = progress(M, from, to);
+    const tOf = (r) => (W ? r.wk[S.week - 1].tgt : r.tgt);
+    const aOf = (r) => (W ? r.wk[S.week - 1].ach || 0 : r.ach);
+    const T = rows.reduce((s, r) => s + tOf(r), 0), A = rows.reduce((s, r) => s + aOf(r), 0);
+    const P = pctOf(A, T), st = status(A, T, prog);
+    const npT = rows.reduce((s, r) => s + r.npT, 0), npA = rows.reduce((s, r) => s + r.npA, 0);
+    const period = W ? "Week " + W.n + (W.label ? " (" + W.label + ")" : "") : MON[M.mo - 1] + " " + M.y;
+    const running = prog > 0 && prog < 1;
+    const stWord = { good: running ? "On pace" : "Target met", warn: running ? "Slightly behind" : "Close to target", bad: running ? "Behind pace" : "Below target", idle: prog === 0 ? "Not started" : "No target" }[st];
+
+    const tile = (lbl, big, unit, sub, cls) => '<div class="tile"><div class="lbl">' + lbl + '</div><div class="big ' + (cls || "") + '">' + big + (unit ? "<small>" + unit + "</small>" : "") + '</div>' + (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
+    $("tiles").innerHTML =
+      tile(W ? "Target" : "Month target", fmt(T, 1), "boxes", esc(period) + (!one && S.cluster !== "All" ? " · " + esc(S.cluster) : "")) +
+      tile("Achieved", fmt(A), "boxes", '<span class="pill ' + st + '">' + stWord + "</span>", "") +
+      tile("% Achieved", fmtPct(P), "", "of target", st === "idle" ? "" : st) +
+      tile("New distributors", fmt(npA), "of " + fmt(npT), npT ? fmtPct(pctOf(npA, npT)) + " of target" : "no target set", npT ? (npA >= npT ? "good" : "") : "");
+
+    // which page is showing
+    const monthName = MON[M.mo - 1] + " " + M.y;
+    $("viewbar").hidden = S.view === "home";
+    $("goCardsBar").hidden = S.view !== "home";
+    $("cardCluster").hidden = one;
+    $("cardNp").hidden = one;
+    $("dash").hidden = S.view === "cards";
+    $("cardsView").hidden = S.view !== "cards";
+    if (S.view === "cards") {
+      $("back").textContent = "← Summary";
+      $("viewTitle").textContent = "District cards";
+      $("viewSub").textContent = period + (S.cluster !== "All" ? " · " + S.cluster : "") + " · " + rows.length + " district" + (rows.length === 1 ? "" : "s") + " · click a card for its page";
+      renderCards(M, rows, clusters, W, tOf, aOf, prog);
+      return;
+    }
+    if (one) {
+      const r0 = rows[0];
+      $("back").textContent = "← District cards";
+      $("viewTitle").textContent = r0.district;
+      $("viewSub").textContent = r0.cluster + " cluster · " + period;
+    }
+
+    // cluster bars (or district bars when one cluster is chosen)
+    const groups = S.cluster === "All"
+      ? clusters.map((c) => { const rr = rows.filter((r) => r.cluster === c); return { name: c, t: rr.reduce((s, r) => s + tOf(r), 0), a: rr.reduce((s, r) => s + aOf(r), 0), click: c }; })
+      : rows.map((r) => ({ name: r.district, t: tOf(r), a: aOf(r), dist: r.district })).sort((x, y) => (pctOf(y.a, y.t) || 0) - (pctOf(x.a, x.t) || 0));
+    $("hbTitle").textContent = S.cluster === "All" ? "Cluster wise" : S.cluster + " districts";
+    $("hb").innerHTML = groups.map((g) => {
+      const p = pctOf(g.a, g.t), s = status(g.a, g.t, prog);
+      const w = Math.min(100, p || 0);
+      return '<div class="hb-row"><div class="hb-name">' + (g.click ? '<button type="button" data-cluster="' + esc(g.click) + '" title="Show ' + esc(g.name) + ' districts">' + esc(g.name) + "</button>" : '<button type="button" data-district="' + esc(g.dist) + '" title="Open ' + esc(g.name) + '">' + esc(g.name) + "</button>") + "</div>" +
+        '<div class="track" title="' + esc(g.name) + ": " + fmt(g.a) + " of " + fmt(g.t, 1) + ' boxes"><div class="fill ' + s + '" style="width:' + w + '%"></div>' +
+        "</div>" +
+        '<div class="hb-num"><b>' + fmt(g.a) + "</b> / " + fmt(g.t, 1) + ' · <span class="' + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</span></div></div>";
+    }).join("") || '<p class="muted">No districts.</p>';
+
+    // new distributors: by cluster, or by district when one cluster is chosen (monthly numbers)
+    const mProg = progress(M, 1, M.days);
+    const npGroups = S.cluster === "All"
+      ? clusters.map((c) => { const rr = rows.filter((r) => r.cluster === c); return { name: c, t: rr.reduce((s, r) => s + r.npT, 0), a: rr.reduce((s, r) => s + r.npA, 0), click: c }; })
+      : rows.map((r) => ({ name: r.district, t: r.npT, a: r.npA, click: null, dist: r.district })).sort((x, y) => y.a - x.a || y.t - x.t);
+    $("npTitle").textContent = "New distributors" + (S.cluster === "All" ? "" : " · " + S.cluster);
+    $("np").innerHTML = npGroups.some((g) => g.t || g.a) ? npGroups.map((g) => {
+      const p = pctOf(g.a, g.t), s = g.t ? status(g.a, g.t, mProg) : g.a ? "good" : "idle";
+      const w = g.t ? Math.min(100, p || 0) : g.a ? 100 : 0;
+      return '<div class="hb-row"><div class="hb-name">' + (g.click ? '<button type="button" data-cluster="' + esc(g.click) + '">' + esc(g.name) + "</button>" : '<button type="button" data-district="' + esc(g.dist) + '">' + esc(g.name) + "</button>") + "</div>" +
+        '<div class="track" title="' + esc(g.name) + ": " + fmt(g.a) + " of " + fmt(g.t) + ' new distributors"><div class="fill ' + s + '" style="width:' + w + '%"></div></div>' +
+        '<div class="hb-num"><b>' + fmt(g.a) + "</b> / " + fmt(g.t) + (g.t ? ' · <span class="' + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</span>" : ' <span class="muted">no target</span>') + "</div></div>";
+    }).join("") : '<p class="muted">No new distributor target or achievement in the sheet for ' + esc(monthName) + ".</p>";
+
+    // weekly columns
+    const wkT = M.weeks.map((w, i) => rows.reduce((s, r) => s + r.wk[i].tgt, 0));
+    const wkA = M.weeks.map((w, i) => rows.reduce((s, r) => s + (r.wk[i].ach || 0), 0));
+    const wkMax = Math.max(1, ...wkT, ...wkA);
+    $("wk").style.setProperty("--n", M.weeks.length);
+    $("wk").innerHTML = M.weeks.map((w, i) => {
+      const pr = progress(M, w.from, w.to), s = status(wkA[i], wkT[i], pr), p = pctOf(wkA[i], wkT[i]);
+      const now = pr > 0 && pr < 1;
+      return '<div class="wk-col' + (now ? " now" : "") + (S.week === w.n ? " sel" : "") + '"><button type="button" data-week="' + w.n + '" title="Show week ' + w.n + '">' +
+        '<div class="wk-bars"><div class="wk-bar" style="height:' + (wkT[i] / wkMax) * 100 + '%"><span>' + fmt(wkT[i]) + "</span></div>" +
+        '<div class="wk-bar ac ' + s + '" style="height:' + (wkA[i] / wkMax) * 100 + '%"><span>' + (pr > 0 ? fmt(wkA[i]) : "") + "</span></div></div>" +
+        '<div class="wk-lbl">Week ' + w.n + (now ? " · now" : "") + '</div><div class="wk-dates">' + esc(w.label) + "</div>" +
+        '<span class="pill ' + s + '">' + (pr === 0 ? "Not started" : fmtPct(p)) + "</span></button></div>";
+    }).join("");
+
+    // month on month (same cluster filter; whole months)
+    const mm = MONTHS.map((m) => { const rr = m.rows.filter((r) => one ? r.district === S.district : S.cluster === "All" || r.cluster === S.cluster); return { m, t: rr.reduce((s, r) => s + r.tgt, 0), a: rr.reduce((s, r) => s + r.ach, 0) }; });
+    const mMax = Math.max(1, ...mm.map((x) => Math.max(x.t, x.a)));
+    $("mo").innerHTML = mm.map((x) => {
+      const pr = progress(x.m, 1, x.m.days), s = status(x.a, x.t, pr);
+      return '<div class="wk-col' + (x.m.month === S.month ? " sel" : "") + (pr > 0 && pr < 1 ? " now" : "") + '"><button type="button" data-month="' + x.m.month + '" title="Show ' + MON[x.m.mo - 1] + " " + x.m.y + '">' +
+        '<div class="wk-bars"><div class="wk-bar" style="height:' + (x.t / mMax) * 100 + '%"><span>' + fmt(x.t) + '</span></div><div class="wk-bar ac ' + s + '" style="height:' + (x.a / mMax) * 100 + '%"><span>' + fmt(x.a) + "</span></div></div>" +
+        '<div class="wk-lbl">' + MON[x.m.mo - 1] + " " + x.m.y + '</div><span class="pill ' + s + '">' + fmtPct(pctOf(x.a, x.t)) + "</span></button></div>";
+    }).join("");
+
+    $("dash").hidden = false;
+  }
+
+  // ---------- district cards ----------
+  function renderCards(M, rows, clusters, W, tOf, aOf, prog) {
+    const card = (r) => {
+      const t = tOf(r), a = aOf(r), p = pctOf(a, t), s = status(a, t, prog);
+      const ns = r.npT ? (r.npA >= r.npT ? "good" : "") : "";
+      return '<button type="button" class="dcard st-' + s + '" data-district="' + esc(r.district) + '" title="Open ' + esc(r.district) + '">' +
+        '<div class="dcard-head"><span class="dcard-name">' + esc(r.district) + '</span><span class="dcard-cl">' + esc(r.cluster) + "</span></div>" +
+        '<div class="dcard-stats">' +
+          "<div><span>" + (W ? "Week " + W.n + " target" : "Month target") + "</span><b>" + fmt(t, 1) + "</b></div>" +
+          "<div><span>Achieved %</span><b class=\"" + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</b></div>" +
+          "<div><span>New distributor</span><b class=\"" + ns + '">' + fmt(r.npA) + '<small class="muted" style="font:500 13px var(--body)"> / ' + fmt(r.npT) + "</small></b></div>" +
+        "</div>" +
+        '<span class="mini" title="' + fmt(a) + " of " + fmt(t, 1) + ' boxes"><i class="' + s + '" style="width:' + Math.min(100, p || 0) + '%"></i></span>' +
+        "</button>";
+    };
+    let html = "";
+    for (const c of clusters) {
+      const g = rows.filter((r) => r.cluster === c).sort((x, y) => (pctOf(aOf(y), tOf(y)) || 0) - (pctOf(aOf(x), tOf(x)) || 0));
+      if (!g.length) continue;
+      if (S.cluster === "All") html += '<h3 class="clhead" style="grid-column:1/-1">' + esc(c) + "</h3>";
+      html += g.map(card).join("");
+    }
+    $("dcards").innerHTML = html || '<p class="muted">No districts.</p>';
+  }
+
+  // ---------- events ----------
+  $("fMonth").addEventListener("change", (e) => { S.month = e.target.value; S.week = 0; render(); });
+  $("fWeek").addEventListener("change", (e) => { S.week = +e.target.value; render(); });
+  $("fCluster").addEventListener("change", (e) => { S.cluster = e.target.value; render(); });
+  $("reset").addEventListener("click", () => { S.week = 0; S.cluster = "All"; S.month = (MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month; render(); });
+  const go = (view, district) => { S.view = view; S.district = district || null; window.scrollTo(0, 0); render(); };
+  $("goCards").addEventListener("click", () => go("cards"));
+  $("back").addEventListener("click", () => go(S.view === "district" ? "cards" : "home"));
+  window.addEventListener("popstate", () => { readHash(); if (MONTHS.length) render(); });
+  $("reload").addEventListener("click", load);
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-district]"); if (d) return go("district", d.dataset.district);
+    const c = e.target.closest("[data-cluster]"); if (c) { S.cluster = c.dataset.cluster; return render(); }
+    const w = e.target.closest("[data-week]"); if (w) { S.week = S.week === +w.dataset.week ? 0 : +w.dataset.week; return render(); }
+    const m = e.target.closest("[data-month]"); if (m) { S.month = m.dataset.month; S.week = 0; window.scrollTo({ top: 0, behavior: "smooth" }); return render(); }
+  });
+
+  readHash();
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 5 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+})();
+</script>
 </body>
 </html>
