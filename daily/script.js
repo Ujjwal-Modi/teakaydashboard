@@ -222,14 +222,16 @@ function parseDay(iso, values) {
       rec.off = isOff(rec.type);
       // what kind of work the day was (averages are taken over the matching days)
       var t = norm(rec.type);
-      rec.isRetail = !rec.off && /retail/.test(t);
-      rec.isSearch = !rec.off && /search/.test(t);
+      // search and visit days are counted from the numbers, not the type: any day with more than 0 counts
+      rec.isSearch = !rec.off && num(rec.search) > 0;
       rec.isMeet = !rec.off && /meet/.test(t);
-      rec.isVisit = !rec.off && /visit|distributor/.test(t);
+      rec.isVisit = !rec.off && num(rec.visit) > 0;
       rec.planYN = yesNo(rec.plan);
       rec.tcN = num(rec.tc);
       rec.pcN = num(rec.pc);
       rec.cboxN = num(rec.cbox);
+      // a retail day is any working day with TC above 0, whatever the type says (TC, PC and C Box are averaged over these)
+      rec.isRetail = !rec.off && rec.tcN > 0;
       rec.prod = pct(rec.pcN, rec.tcN);
       rec.loginM = login;
       rec.logoutM = logout;
