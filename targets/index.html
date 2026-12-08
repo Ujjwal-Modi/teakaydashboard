@@ -96,6 +96,17 @@ main { max-width: 1400px; margin: 0 auto; padding: 18px 20px 48px; display: flex
 .mo { display: flex; gap: 14px; align-items: flex-end; overflow-x: auto; padding-bottom: 2px; }
 .mo .wk-col { flex: 0 0 auto; width: 92px; }
 
+/* district search box with its own drop-down list */
+.combo { position: relative; }
+.f .combo input { width: 100%; min-width: 13rem; }
+.combo-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; min-width: 15rem; max-height: 18rem; overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+  background: #fff; border: 1.5px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(48, 46, 46, .14); text-transform: none; letter-spacing: 0; }
+.combo-list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 14.5px; font-weight: 500; color: var(--ink); }
+.combo-list li small { color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.combo-list li.on, .combo-list li:hover { background: var(--blush); color: var(--red); }
+.combo-list li.all { color: var(--muted); }
+.combo-list li.none { cursor: default; color: var(--muted); background: none; }
+
 /* district cards page */
 .viewbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .viewbar h2 { margin: 0; font: 400 22px/1.15 var(--display); text-transform: uppercase; letter-spacing: .4px; }
@@ -162,6 +173,8 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
   .wk-bars { height: 150px; }
   .wk { gap: 6px; } .wk .pill { font-size: 11px; padding: 1px 6px; }
   .search { min-width: 0; width: 100%; }
+  .fdist { grid-column: 1 / -1; }
+  .f .combo input, .combo-list { min-width: 0; }
 }
 </style>
 </head>
@@ -180,6 +193,9 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     <label class="f"><span>Month</span><select id="fMonth" aria-label="Month"></select></label>
     <label class="f"><span>Week</span><select id="fWeek" aria-label="Week"></select></label>
     <label class="f"><span>Cluster</span><select id="fCluster" aria-label="Cluster"></select></label>
+    <div class="f fdist"><label for="fDistrict">District</label>
+      <div class="combo"><input type="search" id="fDistrict" placeholder="All districts (type to search)" autocomplete="off" spellcheck="false"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dList"><ul class="combo-list" id="dList" role="listbox" hidden></ul></div></div>
     <button type="button" class="btn" id="reset">Reset</button>
   </div>
 
@@ -283,6 +299,7 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
   // view: "home" (summary), "cards" (a card per district) or "district" (one district's page)
   const S = { month: null, week: 0, cluster: "All", view: "home", district: null };
   let lastPage = "";
+  let DLIST = [];   // districts for the search box (follows the cluster filter)
   const readHash = () => {
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.get("m")) S.month = p.get("m");
@@ -360,7 +377,10 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     $("fWeek").value = S.week;
     $("fCluster").replaceChildren(new Option("All clusters", "All"), ...clusters.map((c) => new Option(c, c)));
     $("fCluster").value = S.cluster;
-    $("reset").disabled = S.week === 0 && S.cluster === "All" && S.month === ((MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month);
+    DLIST = M.rows.filter((r) => S.cluster === "All" || r.cluster === S.cluster).map((r) => ({ name: r.district, cluster: r.cluster }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (document.activeElement !== $("fDistrict")) $("fDistrict").value = S.view === "district" ? S.district : "";
+    $("reset").disabled = S.view !== "district" && S.week === 0 && S.cluster === "All" && S.month === ((MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month);
     writeHash();
 
     if (S.view === "district" && !M.rows.some((r) => r.district === S.district)) S.view = "cards";
@@ -492,8 +512,46 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
   $("fMonth").addEventListener("change", (e) => { S.month = e.target.value; S.week = 0; render(); });
   $("fWeek").addEventListener("change", (e) => { S.week = +e.target.value; render(); });
   $("fCluster").addEventListener("change", (e) => { S.cluster = e.target.value; render(); });
-  $("reset").addEventListener("click", () => { S.week = 0; S.cluster = "All"; S.month = (MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month; render(); });
+  $("reset").addEventListener("click", () => { S.week = 0; S.cluster = "All"; S.view = "home"; S.district = null; S.month = (MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month; render(); });
   const go = (view, district) => { S.view = view; S.district = district || null; window.scrollTo(0, 0); render(); };
+
+  // district search box: shows every district, narrows as you type, picking one opens its page
+  const dIn = $("fDistrict"), dList = $("dList");
+  let dOn = -1;
+  function dOpen() {
+    const q = dIn.value.trim().toLowerCase();
+    const show = q && !(S.view === "district" && dIn.value === S.district) ? DLIST.filter((d) => d.name.toLowerCase().includes(q)) : DLIST;
+    dOn = -1;
+    dList.innerHTML = '<li class="all" data-pick="" role="option">All districts</li>' +
+      (show.length ? show.map((d) => '<li role="option" data-pick="' + esc(d.name) + '">' + esc(d.name) + "<small>" + esc(d.cluster) + "</small></li>").join("")
+        : '<li class="none">No district matches “' + esc(dIn.value.trim()) + "”</li>");
+    dList.hidden = false; dIn.setAttribute("aria-expanded", "true");
+  }
+  function dClose() { dList.hidden = true; dIn.setAttribute("aria-expanded", "false"); }
+  function dPick(name) {
+    dClose(); dIn.blur();
+    if (name) go("district", name);
+    else { dIn.value = ""; if (S.view === "district") go("cards"); }
+  }
+  dIn.addEventListener("focus", () => { dIn.select(); dOpen(); });
+  dIn.addEventListener("click", dOpen);
+  dIn.addEventListener("input", () => { dOpen(); if (!dIn.value && S.view === "district") dPick(""); });
+  dIn.addEventListener("keydown", (e) => {
+    const items = [...dList.querySelectorAll("li[data-pick]")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (dList.hidden) dOpen();
+      dOn = Math.max(0, Math.min(items.length - 1, dOn + (e.key === "ArrowDown" ? 1 : -1)));
+      items.forEach((li, i) => li.classList.toggle("on", i === dOn)); items[dOn] && items[dOn].scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const q = dIn.value.trim().toLowerCase();
+      const li = items[dOn] || (q ? items.find((x) => x.dataset.pick && x.dataset.pick.toLowerCase().includes(q)) : null);
+      if (li) dPick(li.dataset.pick);
+    } else if (e.key === "Escape") { dClose(); dIn.value = S.view === "district" ? S.district : ""; dIn.blur(); }
+  });
+  dList.addEventListener("mousedown", (e) => e.preventDefault());   // keep focus so the click lands
+  dList.addEventListener("click", (e) => { const li = e.target.closest("li[data-pick]"); if (li) dPick(li.dataset.pick); });
+  dIn.addEventListener("blur", () => { dClose(); dIn.value = S.view === "district" ? S.district : ""; });
   $("goCards").addEventListener("click", () => go("cards"));
   $("back").addEventListener("click", () => go(S.view === "district" ? "cards" : "home"));
   window.addEventListener("popstate", () => { readHash(); if (MONTHS.length) render(); });
