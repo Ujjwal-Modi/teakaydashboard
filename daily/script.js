@@ -14,7 +14,7 @@ var RULES = {
   minTC: 30,                // Retailing: TC below this
   minPC: 20,                // Retailing: PC below this
   minCBox: 100,             // Retailing: C Box below this
-  minCount: 5               // Search / Meeting / Visit: count below this
+  minCount: 5               // Search + Visit together: below this (on days with either above 0)
 };
 
 var DAY_START = 6 * 60;   // timeline starts at 6:00 AM
@@ -25,7 +25,7 @@ var COLUMNS = [
   ["TC", "tc"], ["PC", "pc"], ["C Box", "cbox"],
   ["Log-in Time", "login"], ["Log-Out Time", "logout"],
   ["First Act time", "first"], ["Last Act Time", "last"],
-  ["No. of Search", "search"], ["No. of Meet", "meet"], ["No. of visit", "visit"],
+  ["No. of Search", "search"], ["No. of visit", "visit"],
   ["Photo Check", "photo"], ["Name Check", "nameCheck"],
   ["off Beats", "offBeat"], ["Less Beats", "lessBeat"],
   ["Fake TC", "fakeTc"], ["Fake PC", "fakePc"], ["Fake No", "fakeNo"],
@@ -37,7 +37,7 @@ var FLAG_GROUP = {
   login: "Late or missing log-in", logout: "Early or missing log-out",
   first: "Late first activity", last: "Early last activity",
   tc: "TC below target", pc: "PC below target", cbox: "C Box below target",
-  search: "Searches below target", meet: "Meetings below target", visit: "Visits below target",
+  searchVisit: "Search + visit below target", plan: "Beat plan not followed",
   photo: "Photo wrong or missing", nameCheck: "Shop name wrong",
   offBeat: "Outside beat", lessBeat: "Beat not fully covered",
   fakeTc: "Fake TC", fakePc: "Fake PC", fakeNo: "Fake number",
@@ -164,23 +164,31 @@ function ruleFlags(r) {
   r.bad = {};
   if (r.off) return flags;
   function add(key, text) { flags.push({ key: key, text: text }); r.bad[key] = true; }
-  var type = norm(r.type);
 
-  if (r.loginM == null) add("login", r.login ? "Log-in not a time: " + r.login : "No log-in time");
+  // a blank log-in or log-out is not a flag
+  if (r.loginM == null) { if (String(r.login || "").trim()) add("login", "Log-in not a time: " + r.login); }
   else if (r.loginM > toMinutes(RULES.loginAfter)) add("login", "Logged in " + fmtClock(r.loginM));
-  if (r.logoutM == null) add("logout", r.logout ? "Log-out not a time: " + r.logout : "No log-out time");
+  if (r.logoutM == null) { if (String(r.logout || "").trim()) add("logout", "Log-out not a time: " + r.logout); }
   else if (r.logoutM < toMinutes(RULES.logoutBefore)) add("logout", "Logged out " + fmtClock(r.logoutM));
+  if (r.planYN === "no") add("plan", "Beat plan not followed");
   if (r.firstM != null && r.firstM > toMinutes(RULES.firstActAfter)) add("first", "First activity " + fmtClock(r.firstM));
   if (r.lastM != null && r.lastM < toMinutes(RULES.lastActBefore)) add("last", "Last activity " + fmtClock(r.lastM));
 
-  if (/retail/.test(type)) {
+  // targets go by the numbers, not the Type column: TC above 0 makes it a retailing day,
+  // a Search or Visit number above 0 makes it a search or visit day
+  if (r.isRetail) {
     if (r.tcN < RULES.minTC) add("tc", "TC " + r.tcN + " (target " + RULES.minTC + ")");
     if (r.pcN < RULES.minPC) add("pc", "PC " + r.pcN + " (target " + RULES.minPC + ")");
     if (r.cboxN < RULES.minCBox) add("cbox", "C Box " + round2(r.cboxN) + " (target " + RULES.minCBox + ")");
   }
-  if (/search/.test(type) && num(r.search) < RULES.minCount) add("search", "Searches " + num(r.search) + " (target " + RULES.minCount + ")");
-  if (/meet/.test(type) && num(r.meet) < RULES.minCount) add("meet", "Meetings " + num(r.meet) + " (target " + RULES.minCount + ")");
-  if (/visit|distributor/.test(type) && num(r.visit) < RULES.minCount) add("visit", "Visits " + num(r.visit) + " (target " + RULES.minCount + ")");
+  // one rule for search and visit together: on a day with either above 0, search + visit must be at least the target
+  if (r.isSearch || r.isVisit) {
+    var sv = num(r.search) + num(r.visit);
+    if (sv < RULES.minCount) {
+      add("searchVisit", "Search + visit " + sv + " (" + num(r.search) + " + " + num(r.visit) + ", target " + RULES.minCount + ")");
+      r.bad.search = r.bad.visit = true; // show both figures in red
+    }
+  }
 
   // Yes (or any other answer, as in older rows: "Not OK", "No photo", a number, a note) raises a flag;
   // blank, No, OK and 0 don't.
@@ -224,7 +232,6 @@ function parseDay(iso, values) {
       var t = norm(rec.type);
       // search and visit days are counted from the numbers, not the type: any day with more than 0 counts
       rec.isSearch = !rec.off && num(rec.search) > 0;
-      rec.isMeet = !rec.off && /meet/.test(t);
       rec.isVisit = !rec.off && num(rec.visit) > 0;
       rec.planYN = yesNo(rec.plan);
       rec.tcN = num(rec.tc);
@@ -302,7 +309,7 @@ function aggregate(recs) {
     var p = map[r.key];
     if (!p) {
       p = map[r.key] = { key: r.key, name: shortName(r.name), team: teamName(r), recs: [], days: 0, work: 0, off: 0,
-        tc: 0, pc: 0, cbox: 0, search: 0, meet: 0, visit: 0, retailDays: 0, searchDays: 0, meetDays: 0, visitDays: 0, planYes: 0, planKnown: 0, flags: 0, flaggedDays: 0,
+        tc: 0, pc: 0, cbox: 0, search: 0, visit: 0, retailDays: 0, searchDays: 0, visitDays: 0, planYes: 0, planKnown: 0, flags: 0, flaggedDays: 0,
         groups: {}, types: {}, t: { login: [0, 0], logout: [0, 0], first: [0, 0], last: [0, 0], active: [0, 0] } };
       order.push(r.key);
     }
@@ -313,10 +320,9 @@ function aggregate(recs) {
     p.work++;
     if (r.isRetail) p.retailDays++;
     if (r.isSearch) p.searchDays++;
-    if (r.isMeet) p.meetDays++;
     if (r.isVisit) p.visitDays++;
     p.tc += r.tcN; p.pc += r.pcN; p.cbox += r.cboxN;
-    p.search += num(r.search); p.meet += num(r.meet); p.visit += num(r.visit);
+    p.search += num(r.search); p.visit += num(r.visit);
     if (r.planYN !== "unknown") { p.planKnown++; if (r.planYN === "yes") p.planYes++; }
     var fl = allFlags(r);
     p.flags += fl.length;
