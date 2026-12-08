@@ -96,6 +96,30 @@ main { max-width: 1400px; margin: 0 auto; padding: 18px 20px 48px; display: flex
 .mo { display: flex; gap: 14px; align-items: flex-end; overflow-x: auto; padding-bottom: 2px; }
 .mo .wk-col { flex: 0 0 auto; width: 92px; }
 
+/* district cards page */
+.viewbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.viewbar h2 { margin: 0; font: 400 22px/1.15 var(--display); text-transform: uppercase; letter-spacing: .4px; }
+.viewbar .sub { font-size: 13px; color: var(--muted); }
+.back { border: 0; background: none; padding: 0; color: var(--red); font-weight: 600; cursor: pointer; font-size: 14px; }
+.back:hover { text-decoration: underline; }
+.go { border: 0; background: var(--red); color: #fff; border-radius: 999px; padding: 8px 18px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.go:hover { background: var(--red-dark); }
+.dcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18.5rem), 1fr)); gap: 12px; }
+.dcard { all: unset; box-sizing: border-box; cursor: pointer; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--target); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.dcard:hover { border-color: var(--red); box-shadow: 0 2px 10px rgba(191, 0, 6, .08); }
+.dcard:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.dcard.st-good { border-left-color: var(--good); } .dcard.st-warn { border-left-color: var(--warn); } .dcard.st-bad { border-left-color: var(--bad); }
+.dcard-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.dcard-name { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.dcard-cl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.dcard-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 8px; }
+.dcard-stats div { padding: 7px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dcard-stats div + div { border-left: 1px solid var(--line); }
+.dcard-stats span { font-size: 10px; overflow-wrap: anywhere; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); line-height: 1.2; }
+.dcard-stats b { font: 400 21px/1.1 var(--display); letter-spacing: .3px; white-space: nowrap; }
+.dcard .mini { width: 100%; height: 6px; }
+.clhead { margin: 8px 0 -2px; font: 400 17px/1.15 var(--display); text-transform: uppercase; letter-spacing: .4px; color: var(--muted); }
+
 /* district table */
 .tablebox { overflow: auto; max-height: 34rem; border: 1px solid var(--line); border-radius: 8px; }
 table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
@@ -159,17 +183,30 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     <button type="button" class="btn" id="reset">Reset</button>
   </div>
 
+  <div class="viewbar" id="viewbar" hidden>
+    <div><button type="button" class="back" id="back"></button><h2 id="viewTitle"></h2><div class="sub" id="viewSub"></div></div>
+  </div>
+
   <div id="error" class="msg err" hidden></div>
   <div id="empty" class="msg" hidden></div>
 
   <div id="dash" hidden>
     <section class="tiles" id="tiles" aria-label="Summary"></section>
 
+    <div class="viewbar" id="goCardsBar" style="margin-top:16px;justify-content:flex-end">
+      <button type="button" class="go" id="goCards">District cards <span aria-hidden="true">→</span></button>
+    </div>
+
     <div class="grid" style="margin-top:16px">
-      <article class="card">
+      <article class="card" id="cardCluster">
         <div class="card-head"><h2 id="hbTitle">Cluster wise</h2>
-          <div class="key"><span><i class="ac"></i>Achieved</span><span id="keyExp"><i class="ex"></i>Expected by today</span></div></div>
+          <div class="key"><span><i class="ac"></i>Achieved</span></div></div>
         <div class="hb" id="hb"></div>
+      </article>
+      <article class="card" id="cardNp">
+        <div class="card-head"><h2 id="npTitle">New distributors</h2>
+          <div class="key"><span><i class="ac"></i>Achieved of target (month)</span></div></div>
+        <div class="hb" id="np"></div>
       </article>
       <article class="card">
         <div class="card-head"><h2>Week wise</h2>
@@ -179,16 +216,14 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     </div>
 
     <article class="card" style="margin-top:16px">
-      <div class="card-head"><h2>District wise</h2>
-        <div class="tools"><input type="search" class="search" id="q" placeholder="Search district" aria-label="Search district"></div></div>
-      <div class="tablebox"><table id="tbl"></table></div>
-    </article>
-
-    <article class="card" style="margin-top:16px">
       <div class="card-head"><h2>Month on month</h2>
         <div class="key"><span><i class="tg"></i>Target</span><span><i class="ac"></i>Achieved</span></div></div>
       <div class="mo" id="mo"></div>
     </article>
+  </div>
+
+  <div id="cardsView" hidden>
+    <div class="dcards" id="dcards"></div>
   </div>
 </main>
 
@@ -245,19 +280,29 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
 
   // ---------- state ----------
   let MONTHS = [];
-  const S = { month: null, week: 0, cluster: "All", q: "", sort: "cluster", dir: 1 };
+  // view: "home" (summary), "cards" (a card per district) or "district" (one district's page)
+  const S = { month: null, week: 0, cluster: "All", view: "home", district: null };
+  let lastPage = "";
   const readHash = () => {
     const p = new URLSearchParams(location.hash.slice(1));
     if (p.get("m")) S.month = p.get("m");
     S.week = +(p.get("w") || 0);
     S.cluster = p.get("c") || "All";
+    S.district = p.get("d") || null;
+    S.view = S.district ? "district" : p.get("v") === "cards" ? "cards" : "home";
   };
   const writeHash = () => {
     const p = new URLSearchParams();
     if (S.month) p.set("m", S.month);
     if (S.week) p.set("w", S.week);
     if (S.cluster !== "All") p.set("c", S.cluster);
-    history.replaceState(null, "", "#" + p.toString());
+    if (S.view === "cards") p.set("v", "cards");
+    if (S.view === "district" && S.district) p.set("d", S.district);
+    const h = "#" + p.toString();
+    // a new page (summary / cards / district) gets its own Back-button step; filter changes don't
+    const page = S.view + ":" + (S.district || "");
+    if (h !== location.hash) history[page !== lastPage && lastPage ? "pushState" : "replaceState"](null, "", h);
+    lastPage = page;
   };
 
   // How far through a period today is: 0 (not started) to 1 (over)
@@ -318,7 +363,9 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     $("reset").disabled = S.week === 0 && S.cluster === "All" && S.month === ((MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month);
     writeHash();
 
-    const rows = M.rows.filter((r) => S.cluster === "All" || r.cluster === S.cluster);
+    if (S.view === "district" && !M.rows.some((r) => r.district === S.district)) S.view = "cards";
+    const one = S.view === "district";
+    const rows = M.rows.filter((r) => one ? r.district === S.district : S.cluster === "All" || r.cluster === S.cluster);
     const W = S.week ? M.weeks[S.week - 1] : null;
     const from = W ? W.from : 1, to = W ? W.to : M.days;
     const prog = progress(M, from, to);
@@ -326,41 +373,67 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     const aOf = (r) => (W ? r.wk[S.week - 1].ach || 0 : r.ach);
     const T = rows.reduce((s, r) => s + tOf(r), 0), A = rows.reduce((s, r) => s + aOf(r), 0);
     const P = pctOf(A, T), st = status(A, T, prog);
-    const exp = T * prog;
-    const daysLeft = prog > 0 && prog < 1 ? to - today.getDate() : prog === 0 ? to - from + 1 : 0;
-    const need = Math.max(0, T - A);
     const npT = rows.reduce((s, r) => s + r.npT, 0), npA = rows.reduce((s, r) => s + r.npA, 0);
-    const onT = rows.filter((r) => tOf(r) > 0 && aOf(r) >= tOf(r)).length, withT = rows.filter((r) => tOf(r) > 0).length;
     const period = W ? "Week " + W.n + (W.label ? " (" + W.label + ")" : "") : MON[M.mo - 1] + " " + M.y;
     const running = prog > 0 && prog < 1;
     const stWord = { good: running ? "On pace" : "Target met", warn: running ? "Slightly behind" : "Close to target", bad: running ? "Behind pace" : "Below target", idle: prog === 0 ? "Not started" : "No target" }[st];
 
     const tile = (lbl, big, unit, sub, cls) => '<div class="tile"><div class="lbl">' + lbl + '</div><div class="big ' + (cls || "") + '">' + big + (unit ? "<small>" + unit + "</small>" : "") + '</div>' + (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
     $("tiles").innerHTML =
-      tile("Target", fmt(T, 1), "boxes", esc(period) + (S.cluster !== "All" ? " · " + esc(S.cluster) : "")) +
+      tile(W ? "Target" : "Month target", fmt(T, 1), "boxes", esc(period) + (!one && S.cluster !== "All" ? " · " + esc(S.cluster) : "")) +
       tile("Achieved", fmt(A), "boxes", '<span class="pill ' + st + '">' + stWord + "</span>", "") +
       tile("% Achieved", fmtPct(P), "", "of target", st === "idle" ? "" : st) +
-      (running ? tile("Expected by today", fmt(exp), "boxes", (A >= exp ? '<span class="good">' + fmt(A - exp) + " ahead</span>" : '<span class="bad">' + fmt(exp - A) + " behind</span>"), "") : "") +
-      tile(need > 0 ? "Still to achieve" : "Above target", fmt(need > 0 ? need : A - T), "boxes",
-        need > 0 && daysLeft > 0 ? fmt(need / daysLeft, 1) + " boxes a day for " + daysLeft + " day" + (daysLeft === 1 ? "" : "s") : need > 0 ? "period over" : "", need > 0 ? "" : "good") +
-      tile("Districts on target", onT, "of " + withT, "at 100% or more", onT === withT && withT ? "good" : "") +
       tile("New distributors", fmt(npA), "of " + fmt(npT), npT ? fmtPct(pctOf(npA, npT)) + " of target" : "no target set", npT ? (npA >= npT ? "good" : "") : "");
+
+    // which page is showing
+    const monthName = MON[M.mo - 1] + " " + M.y;
+    $("viewbar").hidden = S.view === "home";
+    $("goCardsBar").hidden = S.view !== "home";
+    $("cardCluster").hidden = one;
+    $("cardNp").hidden = one;
+    $("dash").hidden = S.view === "cards";
+    $("cardsView").hidden = S.view !== "cards";
+    if (S.view === "cards") {
+      $("back").textContent = "← Summary";
+      $("viewTitle").textContent = "District cards";
+      $("viewSub").textContent = period + (S.cluster !== "All" ? " · " + S.cluster : "") + " · " + rows.length + " district" + (rows.length === 1 ? "" : "s") + " · click a card for its page";
+      renderCards(M, rows, clusters, W, tOf, aOf, prog);
+      return;
+    }
+    if (one) {
+      const r0 = rows[0];
+      $("back").textContent = "← District cards";
+      $("viewTitle").textContent = r0.district;
+      $("viewSub").textContent = r0.cluster + " cluster · " + period;
+    }
 
     // cluster bars (or district bars when one cluster is chosen)
     const groups = S.cluster === "All"
       ? clusters.map((c) => { const rr = rows.filter((r) => r.cluster === c); return { name: c, t: rr.reduce((s, r) => s + tOf(r), 0), a: rr.reduce((s, r) => s + aOf(r), 0), click: c }; })
-      : rows.map((r) => ({ name: r.district, t: tOf(r), a: aOf(r) })).sort((x, y) => (pctOf(y.a, y.t) || 0) - (pctOf(x.a, x.t) || 0));
+      : rows.map((r) => ({ name: r.district, t: tOf(r), a: aOf(r), dist: r.district })).sort((x, y) => (pctOf(y.a, y.t) || 0) - (pctOf(x.a, x.t) || 0));
     $("hbTitle").textContent = S.cluster === "All" ? "Cluster wise" : S.cluster + " districts";
-    $("keyExp").hidden = !running;
     $("hb").innerHTML = groups.map((g) => {
       const p = pctOf(g.a, g.t), s = status(g.a, g.t, prog);
       const w = Math.min(100, p || 0);
-      return '<div class="hb-row"><div class="hb-name">' + (g.click ? '<button type="button" data-cluster="' + esc(g.click) + '" title="Show ' + esc(g.name) + ' districts">' + esc(g.name) + "</button>" : esc(g.name)) + "</div>" +
+      return '<div class="hb-row"><div class="hb-name">' + (g.click ? '<button type="button" data-cluster="' + esc(g.click) + '" title="Show ' + esc(g.name) + ' districts">' + esc(g.name) + "</button>" : '<button type="button" data-district="' + esc(g.dist) + '" title="Open ' + esc(g.name) + '">' + esc(g.name) + "</button>") + "</div>" +
         '<div class="track" title="' + esc(g.name) + ": " + fmt(g.a) + " of " + fmt(g.t, 1) + ' boxes"><div class="fill ' + s + '" style="width:' + w + '%"></div>' +
-        (running && g.t ? '<div class="exp" style="left:' + (prog * 100) + '%" title="Expected by today: ' + fmt(g.t * prog) + '"></div>' : "") +
         "</div>" +
         '<div class="hb-num"><b>' + fmt(g.a) + "</b> / " + fmt(g.t, 1) + ' · <span class="' + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</span></div></div>";
     }).join("") || '<p class="muted">No districts.</p>';
+
+    // new distributors: by cluster, or by district when one cluster is chosen (monthly numbers)
+    const mProg = progress(M, 1, M.days);
+    const npGroups = S.cluster === "All"
+      ? clusters.map((c) => { const rr = rows.filter((r) => r.cluster === c); return { name: c, t: rr.reduce((s, r) => s + r.npT, 0), a: rr.reduce((s, r) => s + r.npA, 0), click: c }; })
+      : rows.map((r) => ({ name: r.district, t: r.npT, a: r.npA, click: null, dist: r.district })).sort((x, y) => y.a - x.a || y.t - x.t);
+    $("npTitle").textContent = "New distributors" + (S.cluster === "All" ? "" : " · " + S.cluster);
+    $("np").innerHTML = npGroups.some((g) => g.t || g.a) ? npGroups.map((g) => {
+      const p = pctOf(g.a, g.t), s = g.t ? status(g.a, g.t, mProg) : g.a ? "good" : "idle";
+      const w = g.t ? Math.min(100, p || 0) : g.a ? 100 : 0;
+      return '<div class="hb-row"><div class="hb-name">' + (g.click ? '<button type="button" data-cluster="' + esc(g.click) + '">' + esc(g.name) + "</button>" : '<button type="button" data-district="' + esc(g.dist) + '">' + esc(g.name) + "</button>") + "</div>" +
+        '<div class="track" title="' + esc(g.name) + ": " + fmt(g.a) + " of " + fmt(g.t) + ' new distributors"><div class="fill ' + s + '" style="width:' + w + '%"></div></div>' +
+        '<div class="hb-num"><b>' + fmt(g.a) + "</b> / " + fmt(g.t) + (g.t ? ' · <span class="' + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</span>" : ' <span class="muted">no target</span>') + "</div></div>";
+    }).join("") : '<p class="muted">No new distributor target or achievement in the sheet for ' + esc(monthName) + ".</p>";
 
     // weekly columns
     const wkT = M.weeks.map((w, i) => rows.reduce((s, r) => s + r.wk[i].tgt, 0));
@@ -377,45 +450,8 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
         '<span class="pill ' + s + '">' + (pr === 0 ? "Not started" : fmtPct(p)) + "</span></button></div>";
     }).join("");
 
-    // district table
-    const q = S.q.trim().toLowerCase();
-    let list = rows.filter((r) => !q || r.district.toLowerCase().includes(q) || r.cluster.toLowerCase().includes(q))
-      .map((r) => ({ r, t: tOf(r), a: aOf(r), p: pctOf(aOf(r), tOf(r)) }));
-    const by = { cluster: (x) => clusters.indexOf(x.r.cluster) * 1e9 - x.t, district: (x) => x.r.district.toLowerCase(), t: (x) => x.t, a: (x) => x.a, p: (x) => (x.p == null ? -1 : x.p), pend: (x) => x.t - x.a };
-    const key = by[S.sort] || by.cluster;
-    list.sort((x, y) => { const a = key(x), b = key(y); return (a < b ? -1 : a > b ? 1 : 0) * S.dir; });
-    const sortTh = (k, label, cls) => '<th class="' + (cls || "") + '"><button type="button" data-sort="' + k + '" class="' + (S.sort === k ? "on" : "") + '">' + label + (S.sort === k ? (S.dir > 0 ? " ↑" : " ↓") : "") + "</button></th>";
-    const pcCell = (a, t, pr) => { const p = pctOf(a, t), s = status(a, t, pr); return '<span class="pc"><span class="mini"><i class="' + s + '" style="width:' + Math.min(100, p || 0) + '%"></i></span><span class="' + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</span></span>"; };
-    const wkCells = (wk) => M.weeks.map((w, i) => {
-      const pr = progress(M, w.from, w.to), x = wk[i];
-      if (!x.tgt && !x.ach) return '<td class="n muted">—</td>';
-      if (pr === 0 && !x.ach) return '<td class="n"><span class="wcell"><span class="muted">' + fmt(x.tgt, 1) + '</span><small class="muted">target</small></span></td>';
-      const s = status(x.ach || 0, x.tgt, pr);
-      return '<td class="n"><span class="wcell"><span>' + fmt(x.ach || 0) + ' <span class="muted">/ ' + fmt(x.tgt, 1) + '</span></span><small class="' + (s === "idle" ? "muted" : s) + '">' + fmtPct(pctOf(x.ach || 0, x.tgt)) + "</small></span></td>";
-    }).join("");
-    const rowHtml = (name, sub, t, a, wk, npT, npA, cls) =>
-      '<tr class="' + (cls || "") + '"><td class="dist">' + name + (sub ? '<span class="cl">' + esc(sub) + "</span>" : "") + "</td>" +
-      '<td class="n">' + fmt(t, 1) + '</td><td class="n"><b>' + fmt(a) + "</b></td><td>" + pcCell(a, t, prog) + '</td><td class="n">' + (t - a > 0 ? fmt(t - a, 1) : a - t > 0 ? '<span class="good">+' + fmt(a - t) + " over</span>" : t ? '<span class="good">Done</span>' : '<span class="muted">—</span>') + "</td>" +
-      wkCells(wk) + '<td class="n">' + (npT || npA ? fmt(npA) + ' <span class="muted">/ ' + fmt(npT) + "</span>" : '<span class="muted">—</span>') + "</td></tr>";
-    const sumWk = (rs) => M.weeks.map((w, i) => ({ tgt: rs.reduce((s, r) => s + r.wk[i].tgt, 0), ach: rs.reduce((s, r) => s + (r.wk[i].ach || 0), 0) }));
-    let body = "";
-    if (S.sort === "cluster" && !q) {
-      for (const c of clusters) {
-        const g = list.filter((x) => x.r.cluster === c);
-        if (!g.length) continue;
-        if (S.cluster === "All") body += rowHtml(esc(c), g.length + " district" + (g.length === 1 ? "" : "s"), g.reduce((s, x) => s + x.t, 0), g.reduce((s, x) => s + x.a, 0), sumWk(g.map((x) => x.r)), g.reduce((s, x) => s + x.r.npT, 0), g.reduce((s, x) => s + x.r.npA, 0), "sub");
-        body += g.map((x) => rowHtml(esc(x.r.district), "", x.t, x.a, x.r.wk, x.r.npT, x.r.npA)).join("");
-      }
-    } else body = list.map((x) => rowHtml(esc(x.r.district), x.r.cluster, x.t, x.a, x.r.wk, x.r.npT, x.r.npA)).join("");
-    if (!list.length) body = '<tr><td colspan="' + (6 + M.weeks.length) + '" class="muted" style="text-align:center;padding:24px">No district matches.</td></tr>';
-    else body += rowHtml("Total", list.length + " district" + (list.length === 1 ? "" : "s"), list.reduce((s, x) => s + x.t, 0), list.reduce((s, x) => s + x.a, 0), sumWk(list.map((x) => x.r)), list.reduce((s, x) => s + x.r.npT, 0), list.reduce((s, x) => s + x.r.npA, 0), "tot");
-    const lbl = W ? "Week " + W.n : "Month";
-    $("tbl").innerHTML = "<thead><tr>" + sortTh("district", "District", "dist") + sortTh("t", lbl + " target", "n") + sortTh("a", "Achieved", "n") + sortTh("p", "% Achieved") + sortTh("pend", "Still to achieve", "n") +
-      M.weeks.map((w) => '<th class="n">Week ' + w.n + (w.label ? '<span class="cl" style="text-transform:none;letter-spacing:0">' + esc(w.label) + "</span>" : "") + "</th>").join("") +
-      '<th class="n">New distributors</th></tr></thead><tbody>' + body + "</tbody>";
-
     // month on month (same cluster filter; whole months)
-    const mm = MONTHS.map((m) => { const rr = m.rows.filter((r) => S.cluster === "All" || r.cluster === S.cluster); return { m, t: rr.reduce((s, r) => s + r.tgt, 0), a: rr.reduce((s, r) => s + r.ach, 0) }; });
+    const mm = MONTHS.map((m) => { const rr = m.rows.filter((r) => one ? r.district === S.district : S.cluster === "All" || r.cluster === S.cluster); return { m, t: rr.reduce((s, r) => s + r.tgt, 0), a: rr.reduce((s, r) => s + r.ach, 0) }; });
     const mMax = Math.max(1, ...mm.map((x) => Math.max(x.t, x.a)));
     $("mo").innerHTML = mm.map((x) => {
       const pr = progress(x.m, 1, x.m.days), s = status(x.a, x.t, pr);
@@ -427,19 +463,46 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
     $("dash").hidden = false;
   }
 
+  // ---------- district cards ----------
+  function renderCards(M, rows, clusters, W, tOf, aOf, prog) {
+    const card = (r) => {
+      const t = tOf(r), a = aOf(r), p = pctOf(a, t), s = status(a, t, prog);
+      const ns = r.npT ? (r.npA >= r.npT ? "good" : "") : "";
+      return '<button type="button" class="dcard st-' + s + '" data-district="' + esc(r.district) + '" title="Open ' + esc(r.district) + '">' +
+        '<div class="dcard-head"><span class="dcard-name">' + esc(r.district) + '</span><span class="dcard-cl">' + esc(r.cluster) + "</span></div>" +
+        '<div class="dcard-stats">' +
+          "<div><span>" + (W ? "Week " + W.n + " target" : "Month target") + "</span><b>" + fmt(t, 1) + "</b></div>" +
+          "<div><span>Achieved %</span><b class=\"" + (s === "idle" ? "muted" : s) + '">' + fmtPct(p) + "</b></div>" +
+          "<div><span>New distributor</span><b class=\"" + ns + '">' + fmt(r.npA) + '<small class="muted" style="font:500 13px var(--body)"> / ' + fmt(r.npT) + "</small></b></div>" +
+        "</div>" +
+        '<span class="mini" title="' + fmt(a) + " of " + fmt(t, 1) + ' boxes"><i class="' + s + '" style="width:' + Math.min(100, p || 0) + '%"></i></span>' +
+        "</button>";
+    };
+    let html = "";
+    for (const c of clusters) {
+      const g = rows.filter((r) => r.cluster === c).sort((x, y) => (pctOf(aOf(y), tOf(y)) || 0) - (pctOf(aOf(x), tOf(x)) || 0));
+      if (!g.length) continue;
+      if (S.cluster === "All") html += '<h3 class="clhead" style="grid-column:1/-1">' + esc(c) + "</h3>";
+      html += g.map(card).join("");
+    }
+    $("dcards").innerHTML = html || '<p class="muted">No districts.</p>';
+  }
+
   // ---------- events ----------
   $("fMonth").addEventListener("change", (e) => { S.month = e.target.value; S.week = 0; render(); });
   $("fWeek").addEventListener("change", (e) => { S.week = +e.target.value; render(); });
   $("fCluster").addEventListener("change", (e) => { S.cluster = e.target.value; render(); });
-  $("reset").addEventListener("click", () => { S.week = 0; S.cluster = "All"; S.q = ""; $("q").value = ""; S.month = (MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month; render(); });
-  $("q").addEventListener("input", (e) => { S.q = e.target.value; render(); });
+  $("reset").addEventListener("click", () => { S.week = 0; S.cluster = "All"; S.month = (MONTHS.find((m) => m.month === todayKey) || MONTHS[MONTHS.length - 1]).month; render(); });
+  const go = (view, district) => { S.view = view; S.district = district || null; window.scrollTo(0, 0); render(); };
+  $("goCards").addEventListener("click", () => go("cards"));
+  $("back").addEventListener("click", () => go(S.view === "district" ? "cards" : "home"));
+  window.addEventListener("popstate", () => { readHash(); if (MONTHS.length) render(); });
   $("reload").addEventListener("click", load);
   document.addEventListener("click", (e) => {
+    const d = e.target.closest("[data-district]"); if (d) return go("district", d.dataset.district);
     const c = e.target.closest("[data-cluster]"); if (c) { S.cluster = c.dataset.cluster; return render(); }
     const w = e.target.closest("[data-week]"); if (w) { S.week = S.week === +w.dataset.week ? 0 : +w.dataset.week; return render(); }
     const m = e.target.closest("[data-month]"); if (m) { S.month = m.dataset.month; S.week = 0; window.scrollTo({ top: 0, behavior: "smooth" }); return render(); }
-    const s = e.target.closest("[data-sort]");
-    if (s) { const k = s.dataset.sort; if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = k === "district" || k === "cluster" ? 1 : -1; } render(); }
   });
 
   readHash();
