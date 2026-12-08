@@ -28,6 +28,12 @@
         <select id="teamFilter" class="dw-select dw-band-select" aria-label="Team">
           <option value="all">All teams</option>
         </select>
+        <div class="dw-psearch" id="personSearchBox">
+          <input type="text" id="personSearch" class="dw-psearch__input" placeholder="Search sales person" autocomplete="off" spellcheck="false"
+            role="combobox" aria-label="Search sales person" aria-autocomplete="list" aria-expanded="false" aria-controls="personList">
+          <span class="dw-psearch__caret" aria-hidden="true">▾</span>
+          <ul id="personList" class="dw-psearch__list" role="listbox" hidden></ul>
+        </div>
         <div class="dw-mode" role="group" aria-label="Show averages or totals">
           <button type="button" class="dw-mode__btn is-on" data-mode="avg">Avg</button>
           <button type="button" class="dw-mode__btn" data-mode="total">Total</button>

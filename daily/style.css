@@ -1870,3 +1870,36 @@ thead .dw-sticky-col {
 .dw .dw-pdf:hover { background: var(--red, #c00000); color: #fff; }
 .dw .dw-pdf:disabled { opacity: .7; cursor: progress; }
 @media (max-width: 560px) { .dw .dw-pdf { margin-left: 0; } }
+/* sales person search in the header */
+.dw-psearch { position: relative; display: inline-flex; align-items: center; }
+.dw .dw-psearch__input {
+  font: inherit; font-weight: 600; font-size: 14px;
+  width: 210px; padding: 8px 28px 8px 10px;
+  background: #fff; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 6px;
+}
+.dw .dw-psearch__input::placeholder { color: var(--muted); font-weight: 500; }
+.dw .dw-psearch__input:focus { outline: none; border-color: var(--red); box-shadow: 0 0 0 2px rgba(191, 0, 6, 0.15); }
+.dw-psearch__caret { position: absolute; right: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+.dw-psearch__list {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 60;
+  min-width: 100%; width: max-content; max-width: 320px; max-height: 320px; overflow-y: auto;
+  margin: 0; padding: 4px; list-style: none;
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(23, 33, 58, 0.16);
+}
+.dw-psearch__list[hidden] { display: none; }
+.dw-psearch__opt {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+  padding: 8px 10px; border-radius: 6px; cursor: pointer; color: var(--ink);
+}
+.dw-psearch__opt:hover, .dw-psearch__opt.is-active { background: #fbeaea; }
+.dw-psearch__name { font-weight: 600; font-size: 14px; }
+.dw-psearch__team { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.dw-psearch__none { padding: 8px 10px; color: var(--muted); font-size: 13px; }
+@media (max-width: 760px) {
+  .dw-psearch { flex: 1 1 100%; }
+  .dw .dw-psearch__input { width: 100%; }
+  .dw-psearch__list { width: 100%; max-width: none; }
+}
+@media print { .dw-psearch { display: none; } }

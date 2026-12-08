@@ -984,6 +984,63 @@ document.addEventListener("click", function () {
 document.addEventListener("keydown", function (e) {
   if (e.key === "Escape" && state.cal.open) { state.cal.open = false; state.cal.pending = null; renderCalendar(); }
 });
+// ---------- Sales person search (header) ----------
+// Lists everyone with entries in the chosen dates and team; picking one opens that person's page.
+var psearch = { items: [], active: -1 };
+function searchPeople() {
+  var seen = {}, out = [];
+  recordsInRange().forEach(function (r) {
+    if (seen[r.key]) return;
+    seen[r.key] = true;
+    out.push({ key: r.key, name: displayName(r.name), team: teamName(r) });
+  });
+  return out.sort(function (a, b) { return a.name.localeCompare(b.name); });
+}
+function showPersonList() {
+  var q = norm($("personSearch").value);
+  psearch.items = searchPeople().filter(function (p) { return !q || norm(p.name).indexOf(q) >= 0; });
+  if (psearch.active >= psearch.items.length) psearch.active = psearch.items.length - 1;
+  var list = $("personList");
+  list.innerHTML = psearch.items.length
+    ? psearch.items.map(function (p, i) {
+        return '<li role="option" class="dw-psearch__opt' + (i === psearch.active ? " is-active" : "") + '" data-pkey="' + esc(p.key) + '" aria-selected="' + (i === psearch.active) + '">' +
+          '<span class="dw-psearch__name">' + esc(p.name) + '</span><span class="dw-psearch__team">' + esc(p.team) + "</span></li>";
+      }).join("")
+    : '<li class="dw-psearch__none">No sales person found</li>';
+  list.hidden = false;
+  $("personSearch").setAttribute("aria-expanded", "true");
+  var a = list.querySelector(".is-active");
+  if (a) a.scrollIntoView({ block: "nearest" });
+}
+function hidePersonList() {
+  $("personList").hidden = true;
+  $("personSearch").setAttribute("aria-expanded", "false");
+  psearch.active = -1;
+}
+function pickPerson(key) {
+  $("personSearch").value = "";
+  hidePersonList();
+  $("personSearch").blur();
+  openPerson(key);
+}
+$("personSearch").addEventListener("focus", function () { psearch.active = -1; showPersonList(); });
+$("personSearch").addEventListener("click", function (e) { e.stopPropagation(); if ($("personList").hidden) showPersonList(); });
+$("personSearch").addEventListener("input", function () { psearch.active = 0; showPersonList(); });
+$("personSearch").addEventListener("keydown", function (e) {
+  var n = psearch.items.length;
+  if (e.key === "ArrowDown") { e.preventDefault(); if ($("personList").hidden) { showPersonList(); return; } if (n) { psearch.active = (psearch.active + 1) % n; showPersonList(); } }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (n) { psearch.active = psearch.active <= 0 ? n - 1 : psearch.active - 1; showPersonList(); } }
+  else if (e.key === "Enter") { e.preventDefault(); var p = psearch.items[psearch.active >= 0 ? psearch.active : 0]; if (p && !$("personList").hidden) pickPerson(p.key); }
+  else if (e.key === "Escape") { hidePersonList(); $("personSearch").blur(); }
+});
+$("personList").addEventListener("mousedown", function (e) { e.preventDefault(); }); // keep focus in the box while clicking
+$("personList").addEventListener("click", function (e) {
+  e.stopPropagation();
+  var o = e.target.closest("[data-pkey]");
+  if (o) pickPerson(o.getAttribute("data-pkey"));
+});
+$("personSearch").addEventListener("blur", function () { setTimeout(hidePersonList, 120); });
+
 $("prevRange").addEventListener("click", function () { stepRange(-1); });
 $("nextRange").addEventListener("click", function () { stepRange(1); });
 $("teamFilter").addEventListener("change", function (e) { state.team = e.target.value; state.open = {}; renderAll(); });
