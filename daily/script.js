@@ -645,7 +645,7 @@ function personDatesView(key) {
   }
   var name = displayName(known ? known.name : key);
   var team = known ? teamName(known) : "";
-  var html = '<div class="dw-person-head"><a class="dw-back" href="#person=' + encodeURIComponent(key) + '">← ' + esc(name) + "</a>" +
+  var html = '<div class="dw-person-head"><a class="dw-back" data-back-person href="#person=' + encodeURIComponent(key) + '">← ' + esc(name) + "</a>" +
     '<div class="dw-person-title"><h2 class="dw-person-name">' + esc(name) + " · dates</h2>" +
     '<p class="dw-sub">' + (team ? esc(team) + " · " : "") + esc(rangeLabel(state.range)) + "</p></div></div>";
   if (!recs.length) return html + '<p class="dw-empty">No entries for ' + esc(name) + " in these dates. Pick other dates above.</p>";
@@ -1060,6 +1060,9 @@ document.querySelector(".dw-mode").addEventListener("click", function (e) {
 });
 $("content").addEventListener("click", function (e) {
   if (e.target.closest("[data-back]")) return closePerson();
+  var bp = e.target.closest("[data-back-person]");
+  if (bp) { e.preventDefault(); return closeDates(); }
+  if (e.target.closest(".dw-gocards")) datesFromPerson = true; // the link itself opens #person=NAME&dates
   var g = e.target.closest("[data-goto]");
   if (g) {
     // a date on the home page opens that day's sales person cards
@@ -1092,6 +1095,13 @@ function openPerson(key) {
   listScroll = { y: window.scrollY, boxes: Array.prototype.map.call(document.querySelectorAll("#content .dw-scroll"), function (b) { return [b.scrollTop, b.scrollLeft]; }) };
   location.hash = "person=" + encodeURIComponent(key);
 }
+// Date cards opened from the person's page in this tab: step back to that entry,
+// so "All sales people" afterwards still goes back to the list (not to the date cards).
+var datesFromPerson = false;
+function closeDates() {
+  if (datesFromPerson) history.back();
+  else location.replace("#person=" + encodeURIComponent(state.person));
+}
 function closePerson() {
   if (listScroll) history.back();   // came from the list in this tab: go back to it
   else location.hash = "";
@@ -1099,6 +1109,7 @@ function closePerson() {
 window.addEventListener("hashchange", function () {
   var key = personFromHash(), view = key ? state.view : viewFromHash(), dates = personDatesFromHash();
   if (key === state.person && view === state.view && dates === state.personDates) return;
+  if (!dates) datesFromPerson = false;
   if (key && key === state.person) { state.personDates = dates; state.cal.open = false; renderAll(); window.scrollTo(0, 0); return; }
   state.personDates = dates;
   var changedPage = view !== state.view && !key;
