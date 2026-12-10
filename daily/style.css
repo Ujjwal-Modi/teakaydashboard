@@ -1903,3 +1903,10 @@ thead .dw-sticky-col {
   .dw-psearch__list { width: 100%; max-width: none; }
 }
 @media print { .dw-psearch { display: none; } }
+/* Red flag filter: people with one flag and the dates they got it */
+.dw-flaghead { margin: 4px 0 12px; }
+.dw-flaghead .dw-h2 { color: var(--red); margin: 0 0 2px; }
+.dw-fdates { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dw-fdate { display: inline-flex; flex-direction: column; padding: 5px 9px; border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 7px; background: #fff; font-size: 13px; line-height: 1.3; }
+.dw-fdate b { font-weight: 600; }
+.dw-fdate__text { color: var(--red); font-size: 12px; }

@@ -74,6 +74,7 @@ var state = {
   personFilter: "all",   // one sales person (key), or "all"
   typeFilter: "all",
   onlyFlagged: false,
+  flagFilter: "all",     // one red flag rule (key from FLAG_GROUP), or "all"
   loading: false,
   error: "",
   cal: { open: false, month: null, pending: null }
@@ -562,6 +563,39 @@ function teamRangeView(recs) {
   return html;
 }
 
+// ---------- One red flag: everyone who got it, and on which dates ----------
+function flagView(recs) {
+  var key = state.flagFilter, title = FLAG_GROUP[key] || key;
+  var map = {}, order = [], times = 0;
+  applyFilters(recs).forEach(function (r) {
+    var hits = allFlags(r).filter(function (f) { return f.key === key; });
+    if (!hits.length) return;
+    var p = map[r.key];
+    if (!p) { p = map[r.key] = { key: r.key, name: r.name, team: teamName(r), days: [] }; order.push(r.key); }
+    p.days.push({ iso: r.iso, text: hits.map(function (f) { return f.text; }).join("; ") });
+    times++;
+  });
+  var people = order.map(function (k) { return map[k]; }).sort(function (a, b) {
+    return b.days.length - a.days.length || displayName(a.name).localeCompare(displayName(b.name));
+  });
+  var html = '<div class="dw-flaghead"><h2 class="dw-h2">' + esc(title) + '</h2><p class="dw-sub">' +
+    people.length + " " + (people.length === 1 ? "person" : "people") + " · " + times + " time" + (times === 1 ? "" : "s") +
+    " · " + esc(rangeLabel(state.range)) + "</p></div>";
+  if (!people.length) return html + '<p class="dw-empty">No one has this red flag in these dates.</p>';
+  html += '<div class="dw-cards">' + people.map(function (p) {
+    var id = "p|" + p.key;
+    var head = '<div class="dw-card__head">' + nameButton(id, p.name) + teamLabel(p.team) +
+      '<span class="dw-card__count">' + p.days.length + " day" + (p.days.length > 1 ? "s" : "") + "</span></div>";
+    var dates = '<ul class="dw-fdates">' + p.days.sort(function (a, b) { return a.iso < b.iso ? 1 : -1; }).map(function (d) {
+      var dt = dateOf(d.iso), detail = d.text !== title ? d.text : "";
+      return '<li class="dw-fdate"><b>' + WEEKDAYS[dt.getDay()] + ", " + shortDate(d.iso) + "</b>" +
+        (detail ? '<span class="dw-fdate__text">' + esc(detail) + "</span>" : "") + "</li>";
+    }).join("") + "</ul>";
+    return '<article class="dw-card is-flagged" data-row="' + esc(id) + '">' + head + dates + "</article>";
+  }).join("") + "</div>";
+  return html;
+}
+
 // ---------- One person's page (opened by clicking a name) ----------
 function personView(key) {
   // all of this person's rows in the selected dates (the team filter doesn't hide their own page)
@@ -896,6 +930,18 @@ function renderTypeFilter() {
   }).join("");
 }
 
+// Red flag list: every rule, with how many times it was raised in the chosen dates and filters
+function renderFlagFilter() {
+  var counts = {};
+  applyFilters(recordsInRange()).forEach(function (r) {
+    allFlags(r).forEach(function (f) { counts[f.key] = (counts[f.key] || 0) + 1; });
+  });
+  var keys = Object.keys(FLAG_GROUP).filter(function (k) { return counts[k] || k === state.flagFilter; });
+  $("flagFilter").innerHTML = '<option value="all">All red flags</option>' + keys.map(function (k) {
+    return '<option value="' + k + '"' + (k === state.flagFilter ? " selected" : "") + ">" + esc(FLAG_GROUP[k]) + " (" + (counts[k] || 0) + ")</option>";
+  }).join("");
+}
+
 function renderAlert() {
   var el = $("alert");
   if (!state.error) { el.hidden = true; return; }
@@ -913,7 +959,7 @@ function renderContent() {
   else if (!state.days.length) html = state.error ? "" : (state.loading ? '<p class="dw-empty">Loading the sheet…</p>' : '<p class="dw-empty">No entries in the sheet yet.</p>');
   else if (onCards) {
     var recs = recordsInRange();
-    html = isSingleDay() ? teamDayView(recs) : teamRangeView(recs);
+    html = state.flagFilter !== "all" ? flagView(recs) : isSingleDay() ? teamDayView(recs) : teamRangeView(recs);
   } else html = homeView(recordsInRange());
   // Redrawing replaces the table's scroll box, which would jump back to the top.
   // Keep the scroll position (box and page) when only a row was opened, sorted or filtered, or the data refreshed.
@@ -953,6 +999,7 @@ function renderAll() {
   renderLedger();
   renderPersonFilter();
   renderTypeFilter();
+  renderFlagFilter();
   renderAlert();
   renderContent();
 }
@@ -1132,8 +1179,9 @@ window.addEventListener("hashchange", function () {
 state.person = personFromHash();
 state.personDates = personDatesFromHash();
 state.view = viewFromHash();
-$("personFilter").addEventListener("change", function (e) { state.personFilter = e.target.value; renderContent(); });
-$("typeFilter").addEventListener("change", function (e) { state.typeFilter = e.target.value; renderContent(); });
+$("personFilter").addEventListener("change", function (e) { state.personFilter = e.target.value; renderFlagFilter(); renderContent(); });
+$("typeFilter").addEventListener("change", function (e) { state.typeFilter = e.target.value; renderFlagFilter(); renderContent(); });
+$("flagFilter").addEventListener("change", function (e) { state.flagFilter = e.target.value; renderContent(); });
 $("onlyFlagged").addEventListener("change", function (e) { state.onlyFlagged = e.target.checked; renderContent(); });
 
 setInterval(function () { if (document.visibilityState === "visible") load(); }, REFRESH_MINUTES * 60 * 1000);
