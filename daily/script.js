@@ -64,6 +64,7 @@ var CHECK_YES = {
   fakeTc: "Fake calls (TC) reported", fakePc: "Fake orders (PC) reported", fakeNo: "Fake phone number given",
   stockMissed: "Distributor stock was not taken"
 };
+var NUMBER_FLAGS = { tc: 1, pc: 1, cbox: 1, searchVisit: 1, login: 1, logout: 1 };
 function isYes(v) { return /^(yes|y)$/.test(norm(v)); }
 // One day: a line for each question answered Yes
 function yesList(r, plain) {
@@ -723,11 +724,14 @@ function personDatesView(key) {
       "</span><span><b>Log-out</b> " +
       (r.logoutM != null ? '<span class="' + (r.bad.logout ? "dw-bad" : "") + '">' + fmtClock(r.logoutM) + "</span>" : '<span class="dw-muted">—</span>') +
       "</span><span><b>Beat plan</b> " + planMark(r) + "</span></p>";
-    // questions answered Yes show once, as red text; the other red flags show as chips
-    var chipFlags = flags.filter(function (f) { return !(CHECK_YES[f.key] && isYes(r[f.key])); });
+    // every red flag as a red box under the beat plan line; TC, PC, C Box and search + visit are left out
+    // and log-in / log-out, because they already show in red on the card; a question answered Yes reads "Photo is wrong or missing"
+    var chipFlags = flags.filter(function (f) { return !NUMBER_FLAGS[f.key]; }).map(function (f) {
+      return CHECK_YES[f.key] && isYes(r[f.key]) ? { key: f.key, text: CHECK_YES[f.key] } : f;
+    });
     var fl = chipFlags.length ? '<div class="dw-card__flags">' + flagList(chipFlags) + "</div>" : "";
     var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
-    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + yesList(r, true) + fl + remarks + "</article>";
+    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + fl + remarks + "</article>";
   }).join("") + "</div>";
   return html;
 }
