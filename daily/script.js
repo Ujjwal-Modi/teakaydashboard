@@ -57,6 +57,30 @@ var CHECKS = [
   ["fakeTc", "Fake calls (TC) reported?"], ["fakePc", "Fake orders (PC) reported?"], ["fakeNo", "Fake phone number given?"],
   ["stockMissed", "Distributor stock not taken?"]
 ];
+// What a card says when the answer is Yes
+var CHECK_YES = {
+  photo: "Photo is wrong or missing", nameCheck: "Shop name is wrong",
+  offBeat: "Travelled outside his beat", lessBeat: "Beat was not fully covered",
+  fakeTc: "Fake calls (TC) reported", fakePc: "Fake orders (PC) reported", fakeNo: "Fake phone number given",
+  stockMissed: "Distributor stock was not taken"
+};
+function isYes(v) { return /^(yes|y)$/.test(norm(v)); }
+// One day: a line for each question answered Yes
+function yesList(r) {
+  var items = CHECKS.filter(function (c) { return isYes(r[c[0]]); }).map(function (c) {
+    return "<li>" + esc(CHECK_YES[c[0]]) + "</li>";
+  });
+  return items.length ? '<ul class="dw-card__yes">' + items.join("") + "</ul>" : "";
+}
+// Several days: a line for each question answered Yes at least once, with the number of days
+function yesListRange(recs) {
+  var items = [];
+  CHECKS.forEach(function (c) {
+    var n = recs.filter(function (r) { return isYes(r[c[0]]); }).length;
+    if (n) items.push("<li>" + esc(CHECK_YES[c[0]]) + ' <span class="dw-card__yesn">' + n + " day" + (n > 1 ? "s" : "") + "</span></li>");
+  });
+  return items.length ? '<ul class="dw-card__yes">' + items.join("") + "</ul>" : "";
+}
 CHECKS.forEach(function (c) { HEADER_TO_KEY[norm(c[1])] = c[0]; HEADER_TO_KEY[norm(c[1].replace(/\?$/, ""))] = c[0]; });
 
 // ---------- State ----------
@@ -493,7 +517,7 @@ function teamDayView(recs) {
     var checks = '<p class="dw-card__checks"><span><b>Beat plan</b> ' + planMark(r) + "</span></p>";
     var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
     return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' + head +
-      stats + checks + remarks + "</article>";
+      stats + checks + yesList(r) + remarks + "</article>";
   }).join("") + "</div>";
   return html;
 }
@@ -558,7 +582,7 @@ function teamRangeView(recs) {
     ]);
     var plan = '<p class="dw-card__checks"><span><b>Beat plan followed</b> ' + (p.planKnown ? p.planYes + " of " + p.planKnown + " day" + (p.planKnown === 1 ? "" : "s") : "—") + "</span></p>";
     return '<article class="dw-card' + (p.flags ? " is-flagged" : "") + '" data-row="' + esc(id) + '">' + head +
-      days + stats + plan + "</article>";
+      days + stats + plan + yesListRange(p.recs) + "</article>";
   }).join("") + "</div>";
   return html;
 }
@@ -701,7 +725,7 @@ function personDatesView(key) {
       "</span><span><b>Beat plan</b> " + planMark(r) + "</span></p>";
     var fl = flags.length ? '<div class="dw-card__flags">' + flagList(flags) + "</div>" : "";
     var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
-    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + fl + remarks + "</article>";
+    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + yesList(r) + fl + remarks + "</article>";
   }).join("") + "</div>";
   return html;
 }

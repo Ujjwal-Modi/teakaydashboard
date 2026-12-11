@@ -1910,3 +1910,35 @@ thead .dw-sticky-col {
 .dw-fdate { display: inline-flex; flex-direction: column; padding: 5px 9px; border: 1px solid var(--line); border-left: 3px solid var(--red); border-radius: 7px; background: #fff; font-size: 13px; line-height: 1.3; }
 .dw-fdate b { font-weight: 600; }
 .dw-fdate__text { color: var(--red); font-size: 12px; }
+
+/* Yes answers to the check questions, shown on sales person cards */
+.dw-card__yes {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dw-card__yes li {
+  position: relative;
+  padding-left: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bad, #c0392b);
+}
+.dw-card__yes li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.5em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dw-card__yesn {
+  font-weight: 400;
+  color: var(--muted, #6b7280);
+  margin-left: 4px;
+}
