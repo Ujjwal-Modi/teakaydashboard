@@ -66,11 +66,11 @@ var CHECK_YES = {
 };
 function isYes(v) { return /^(yes|y)$/.test(norm(v)); }
 // One day: a line for each question answered Yes
-function yesList(r) {
+function yesList(r, plain) {
   var items = CHECKS.filter(function (c) { return isYes(r[c[0]]); }).map(function (c) {
     return "<li>" + esc(CHECK_YES[c[0]]) + "</li>";
   });
-  return items.length ? '<ul class="dw-card__yes">' + items.join("") + "</ul>" : "";
+  return items.length ? '<ul class="dw-card__yes' + (plain ? " dw-card__yes--plain" : "") + '">' + items.join("") + "</ul>" : "";
 }
 // Several days: a line for each question answered Yes at least once, with the number of days
 function yesListRange(recs) {
@@ -723,9 +723,11 @@ function personDatesView(key) {
       "</span><span><b>Log-out</b> " +
       (r.logoutM != null ? '<span class="' + (r.bad.logout ? "dw-bad" : "") + '">' + fmtClock(r.logoutM) + "</span>" : '<span class="dw-muted">—</span>') +
       "</span><span><b>Beat plan</b> " + planMark(r) + "</span></p>";
-    var fl = flags.length ? '<div class="dw-card__flags">' + flagList(flags) + "</div>" : "";
+    // questions answered Yes show once, as red text; the other red flags show as chips
+    var chipFlags = flags.filter(function (f) { return !(CHECK_YES[f.key] && isYes(r[f.key])); });
+    var fl = chipFlags.length ? '<div class="dw-card__flags">' + flagList(chipFlags) + "</div>" : "";
     var remarks = r.remarks ? '<p class="dw-card__remarks dw-pre">' + esc(r.remarks) + "</p>" : "";
-    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + yesList(r) + fl + remarks + "</article>";
+    return '<article class="dw-card' + (flags.length ? " is-flagged" : "") + '">' + head + stats + times + yesList(r, true) + fl + remarks + "</article>";
   }).join("") + "</div>";
   return html;
 }

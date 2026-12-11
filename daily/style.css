@@ -1942,3 +1942,7 @@ thead .dw-sticky-col {
   color: var(--muted, #6b7280);
   margin-left: 4px;
 }
+
+/* Date cards: Yes answers as plain red text, no dot */
+.dw-card__yes--plain li { padding-left: 0; }
+.dw-card__yes--plain li::before { display: none; }
