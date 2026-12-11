@@ -120,6 +120,11 @@
       name: txt(name), tags: tags, count: txt(count),
       flagged: card.classList.contains("is-flagged"), off: card.classList.contains("is-off"),
       stats: stats, lines: lines,
+      // check questions answered Yes ("Photo is wrong or missing", with "2 days" when several days are picked)
+      yes: Array.prototype.map.call(card.querySelectorAll(".dw-card__yes li"), function (li) {
+        var n = li.querySelector(".dw-card__yesn"), nt = txt(n);
+        return { text: txt(li).replace(nt, "").trim(), n: nt };
+      }),
       flags: Array.prototype.map.call(card.querySelectorAll(".dw-flag"), txt),
       remarks: txt(card.querySelector(".dw-card__remarks"))
     };
@@ -288,6 +293,8 @@
         h += c.stats.length * 11.5;
         c.lines.forEach(function (l) { h += wrapCount((l.label ? l.label + ": " : "") + l.text, 8, false, iw) * lh(8); });
         if (c.lines.length) h += 1;
+        c.yes.forEach(function (it) { h += wrapCount(it.text + (it.n ? " (" + it.n + ")" : ""), 8, true, iw - 3) * lh(8); });
+        if (c.yes.length) h += 1;
         if (c.flags.length) h += chips(c.flags, M + pad, iw, true) + 1.5;
         if (c.remarks) h += wrapCount(c.remarks, 7.5, false, iw) * lh(7.5) + 1;
         return h + pad - 1;
@@ -332,6 +339,22 @@
         });
       });
       if (c.lines.length) y += 1;
+      c.yes.forEach(function (it) {
+        var full = it.text + (it.n ? " (" + it.n + ")" : "");
+        font(8, true);
+        doc.splitTextToSize(full, iw - 3).forEach(function (ln, k) {
+          room(lh(8));
+          color(RED); font(8, true);
+          if (k === 0) { doc.setFillColor(RED[0], RED[1], RED[2]); doc.circle(M + pad + 0.9, y + lh(8) * 0.55, 0.6, "F"); }
+          var main = ln, extra = "";
+          var cut = it.n ? ln.lastIndexOf(" (" + it.n + ")") : -1;
+          if (cut >= 0) { main = ln.slice(0, cut); extra = ln.slice(cut); }
+          doc.text(main, M + pad + 3, y + lh(8) * 0.8);
+          if (extra) { var mw = doc.getTextWidth(main); font(8); color(MUTED); doc.text(extra, M + pad + 3 + mw, y + lh(8) * 0.8); }
+          y += lh(8);
+        });
+      });
+      if (c.yes.length) y += 1;
       if (c.flags.length) { y += 0.5; chips(c.flags, M + pad, iw, false); y += 1; }
       if (c.remarks) { para(c.remarks, 7.5, false, MUTED, pad); y += 1; }
       y += pad - 1;
