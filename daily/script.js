@@ -17,7 +17,7 @@ var RULES = {
   minCount: 5               // Search + Visit together: below this (on days with either above 0)
 };
 
-var DAY_START = 6 * 60;   // timeline starts at 6:00 AM
+var DAY_START = 6 * 60;   // timeline starts at 6:00
 var DAY_END = 24 * 60;    // timeline ends at midnight
 
 var COLUMNS = [
@@ -34,7 +34,7 @@ var COLUMNS = [
 ];
 // How each rule is named when flags are counted over several days
 var FLAG_GROUP = {
-  login: "Late or missing log-in", logout: "Early or missing log-out",
+  login: "Late or missing log-in", logout: "Early or missing log-out", outBeforeIn: "Log-out before log-in",
   first: "Late first activity", last: "Early last activity",
   tc: "TC below target", pc: "PC below target", cbox: "C Box below target",
   searchVisit: "Search + visit below target", plan: "Beat plan not followed",
@@ -139,7 +139,7 @@ function fmtClock(min) {
   var h = Math.floor(min / 60) % 24;
   var m = String(min % 60);
   if (m.length < 2) m = "0" + m;
-  return (((h + 11) % 12) + 1) + ":" + m + " " + (h < 12 ? "AM" : "PM");
+  return h + ":" + m; // 24-hour, as in the sheet
 }
 function fmtDur(min) {
   if (min == null || min < 0) return "—";
@@ -195,6 +195,11 @@ function ruleFlags(r) {
   if (r.loginM == null) { if (String(r.login || "").trim()) add("login", "Log-in not a time: " + r.login); }
   else if (r.loginM > toMinutes(RULES.loginAfter)) add("login", "Logged in " + fmtClock(r.loginM));
   if (r.logoutM == null) { if (String(r.logout || "").trim()) add("logout", "Log-out not a time: " + r.logout); }
+  else if (r.loginM != null && r.logoutM < r.loginM) {
+    // log-out earlier than log-in: shown as entered and flagged, so the sheet can be checked
+    add("outBeforeIn", "Log-out " + fmtClock(r.logoutM) + " is before log-in " + fmtClock(r.loginM));
+    r.bad.logout = true;
+  }
   else if (r.logoutM < toMinutes(RULES.logoutBefore)) add("logout", "Logged out " + fmtClock(r.logoutM));
   if (r.planYN === "no") add("plan", "Beat plan not followed");
   if (r.firstM != null && r.firstM > toMinutes(RULES.firstActAfter)) add("first", "First activity " + fmtClock(r.firstM));
@@ -251,7 +256,6 @@ function parseDay(iso, values) {
       });
       var login = toMinutes(rec.login);
       var logout = toMinutes(rec.logout);
-      if (logout != null && login != null && logout < login && !/[ap]m/i.test(rec.logout) && logout < 720) logout += 720;
       rec.key = personKey(rec.name);
       rec.off = isOff(rec.type);
       // what kind of work the day was (averages are taken over the matching days)
