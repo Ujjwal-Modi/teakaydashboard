@@ -475,7 +475,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     $("items").innerHTML = bars([...im.values()].sort((a, b) => b.v - a.v), "gold");
 
     // over time
-    const days = D.allDays.filter((d) => d <= on).slice(-24);
+    const days = [...new Set(rows.flatMap((r) => r.x.days))].filter((d) => d <= on).sort((a, b) => a - b).slice(-24); // only dates when a distributor shown here sent a report
     const tot = days.map((d) => rows.reduce((a, r) => { const s = snapAt(r.x, d); return a + (s ? s.cbox : 0); }, 0));
     const tmax = Math.max(1, ...tot);
     $("trend").innerHTML = days.map((d, i) => '<div class="wk-col' + (d === on ? " sel" : "") + '"><button type="button" data-on="' + isoDay(d) + '" title="See stock as on ' + fmtDay(d) + '"><div class="wk-bars"><div class="wk-bar ac" style="height:' + (tot[i] / tmax) * 100 + '%"><span>' + fmt(tot[i]) + '</span></div></div><div class="wk-lbl">' + shortDay(d) + "</div></button></div>").join("") || '<p class="empty">No stock reports up to this date.</p>';
