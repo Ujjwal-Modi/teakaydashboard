@@ -1,4 +1,4 @@
-// GET → every tab of the Distributor sheet as rows of cell values.
+// GET → every tab of the Stock Dashboard sheet as rows of cell values.
 // The page works out which tab is which from the headers (stock report, distributor list, region map),
 // so tab names and column order can change. Read on the server with GOOGLE_API_KEY, so the sheet ID
 // never appears in the page. Only signed-in users with Distribution access reach this.
@@ -14,8 +14,8 @@ async function google(url) {
     const msg = (j.error && j.error.message) || "";
     const hint = {
       400: "Google rejected the request. Check GOOGLE_API_KEY in Vercel.",
-      403: 'Google refused access. Share the Distributor sheet as "Anyone with the link: Viewer" and check the Google Sheets API is turned on for the key.',
-      404: "The Distributor sheet was not found. Check DISTRIBUTION_SHEET_ID in Vercel.",
+      403: 'Google refused access. Share the Stock Dashboard sheet as "Anyone with the link: Viewer" and check the Google Sheets API is turned on for the key.',
+      404: "The Stock Dashboard sheet was not found. Check DISTRIBUTION_SHEET_ID in Vercel.",
     }[r.status] || "Google returned " + r.status + ".";
     throw A.httpError(502, (hint + " " + msg).trim());
   }

@@ -3,7 +3,7 @@
 One website with a login. Each user signs in with a login ID and password, and sees only the dashboards the administrator has given them:
 
 - **Production Dashboard** (`/production/`)
-- **Distribution Dashboard** (`/distribution/`)
+- **Stock Dashboard** (`/distribution/`)
 - **Sales Team Report** (`/daily/`), formerly Daily Work Check
 - **Sales Target Dashboard** (`/targets/`)
 - **Admin panel** (`/admin/`): create users, set or reset passwords, tick which dashboards each user can open, switch logins off, delete users.
@@ -31,7 +31,7 @@ Plain HTML, CSS and JavaScript, no build step. Runs on Vercel.
 | `admin/index.html` | Admin panel |
 | `portal/` | Shared CSS, scripts and the Teakay logo. `bar.js` adds the dark bar at the top of each dashboard (switch dashboard, log out) |
 | `production/index.html` | Production dashboard (reads the sheet through `/api/production`) |
-| `distribution/index.html` | Distribution dashboard (reads the Distributor sheet through `/api/distribution`) |
+| `distribution/index.html` | Stock dashboard (reads the Stock Dashboard sheet through `/api/distribution`) |
 | `targets/index.html` | Sales Target dashboard (reads the Target sheet through `/api/targets`) |
 | `daily/` | Sales Team Report page (`index.html`, `style.css`, `script.js`) |
 | `api/auth/*` | Sign in, sign out, who am I, change own password |
@@ -75,7 +75,7 @@ Columns A–E (Date, Region, Shift, Incharge, SKU) and G (Actual Production in K
 | `SHEET_ID`, `LOG_TAB`, `STAFF_TAB` | Optional | The Sales Team Report sheet ("Daily work check" in Drive), its log tab and staff tab, if you had set them in the old Daily Work Check project |
 | `PRODUCTION_SHEET_ID` | Optional | Only if the Production sheet changes |
 | `TARGET_SHEET_ID` | Optional | Only if the Target sheet changes (read with `GOOGLE_API_KEY`) |
-| `DISTRIBUTION_SHEET_ID` | Optional | Only if the Distributor sheet changes (read with `GOOGLE_API_KEY`) |
+| `DISTRIBUTION_SHEET_ID` | Optional | Only if the Stock Dashboard sheet changes (read with `GOOGLE_API_KEY`) |
 
 Redeploy after adding or changing a variable.
 
@@ -90,9 +90,9 @@ Go to `https://dashboard.teakay.biz`, sign in with `ADMIN_USER` / `ADMIN_PASSWOR
 ### 6. Close the old addresses
 Once everything works here, remove or switch off the old separate URLs (the old Daily Work Check Vercel project, the old Production page and distributor.teakay.biz). Otherwise the dashboards are still open there without a login.
 
-## Distributor sheet layout
+## Stock Dashboard sheet layout
 
-The Distribution dashboard reads three tabs and recognises each one by its header row, so tab names and column order don't matter:
+The Stock dashboard reads three tabs and recognises each one by its header row, so tab names and column order don't matter:
 
 - **Stock report** (`Stock_Report`): the ERP's Flat Distributor Stock Report, imported as it is. Needs `Stock Date` and `Distributor`; also uses `Distributor Type`, `SuperStockist`, `Employee`, `Product`, `PrimaryCategory`, `PTD`, `Qty( Unit )`, `Qty( StdUnit )` and `Stock Value`. To update: open the tab, **File → Import → Upload**, choose the file, **Replace current sheet**. Rows that appear twice (same date, distributor and item) are counted once.
 - **Distributor list** (`Distributor_View`): `Distributor Name` and `Status`, both filled by formulas. Column A lists every distributor and super stockist name in the stock report, so it updates on each import. To mark a distributor Inactive, pick its name in column D ("Inactive distributors"); column B then shows Inactive. Delete it from column D to make it Active again.

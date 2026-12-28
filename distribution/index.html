@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Distribution Dashboard · Teakay</title>
+<title>Stock Dashboard · Teakay</title>
 <link rel="icon" href="/portal/teakay-logo.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -32,6 +32,12 @@ button, select, input { font: inherit; color: inherit; }
 .upd.err { color: var(--bad); }
 .reload { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
 .reload:hover { border-color: var(--red); color: var(--red); }
+
+.pages { background: #fff; border-bottom: 1px solid var(--line); }
+.pages-in { max-width: 1400px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; overflow-x: auto; }
+.pages button { flex: 0 0 auto; white-space: nowrap; border: 0; border-bottom: 3px solid transparent; background: none; padding: 11px 16px 9px; font-size: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); cursor: pointer; }
+.pages button:hover { color: var(--red); }
+.pages button.on { color: var(--red); border-bottom-color: var(--red); }
 
 main { max-width: 1400px; margin: 0 auto; padding: 18px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
 .filters { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
@@ -150,7 +156,32 @@ tbody tr:not(.sub):not(.tot):hover td { background: var(--blush); }
 .cols .wk-col { flex: 0 0 auto; width: 64px; }
 .cols .wk-bars { height: 170px; }
 .cols .wk-bar { width: 60%; }
+.cols.multi { align-items: flex-start; }
+.cols.multi .wk-bar { width: 34px; }
+.who { display: flex; flex-direction: column; gap: 3px; width: 100%; font-size: 11.5px; line-height: 1.25; color: var(--muted); }
+.who span { display: flex; justify-content: center; gap: 5px; overflow-wrap: anywhere; }
+.who i { flex: 0 0 8px; height: 8px; border-radius: 2px; margin-top: 3px; }
+.pkey { font-size: 13px; }
+.who .lnk { color: var(--muted); text-align: left; }
+.minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 14px; }
+.mini-g { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; min-width: 0; }
+.mini-g .lnk { font-weight: 600; }
+.mini-cols { display: flex; gap: 4px; margin-top: 4px; }
+.mini-c { flex: 1 1 0; max-width: 64px; min-width: 0; }
+.mini-p { height: 104px; padding-top: 18px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--target); }
+.mini-b { width: 60%; max-width: 30px; min-height: 2px; background: var(--gold); border-radius: 3px 3px 0 0; position: relative; }
+.mini-b span { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--muted); white-space: nowrap; padding-bottom: 1px; }
+.minis.multi { grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); }
+.minis.multi .mini-cols { overflow-x: auto; padding-bottom: 2px; }
+.minis.multi .mini-c { min-width: 36px; }
+.minis.multi .mini-p { gap: 4px; }
+.minis.multi .mini-b { width: 22px; flex: 0 0 22px; }
+.minis.multi .mini-none { flex: 0 0 22px; text-align: center; font-weight: 700; }
+.mini-none { font-size: 12px; color: var(--muted); padding-bottom: 2px; }
+.mini-l { font-size: 11px; font-weight: 600; text-align: center; white-space: nowrap; margin-top: 4px; }
 .cols .wk-col.sel .wk-lbl { color: var(--red); }
+.wd { display: block; font-weight: 500; font-size: .92em; color: var(--muted); }
+#fDay { color: var(--ink); }
 .tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #f4efee; color: var(--muted); white-space: nowrap; }
 .tag.ss { background: #fde9e9; color: var(--red-dark); } .tag.st { background: #e8eef6; color: #2d4f75; } .tag.sub { background: #fbf1df; color: #8a5a10; }
 .tag.off { background: #eee; color: #777; } .tag.warn { background: var(--warn-bg); color: var(--warn); }
@@ -169,6 +200,36 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
 .dmeta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); }
 .dmeta b { color: var(--ink); font-weight: 600; }
 .note { font-size: 13px; color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 6px 10px; }
+.pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 14px; }
+.pcard { display: flex; flex-direction: column; gap: 4px; text-align: left; background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--red); border-radius: 10px; padding: 14px 16px; cursor: pointer; min-width: 0; }
+.pcard:hover { background: var(--blush); border-color: var(--red); }
+.dbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.dbar select { min-width: 15rem; }
+.combo { position: relative; flex: 0 1 24rem; min-width: 0; }
+.combo input { width: 100%; padding-right: 38px !important; }
+.combo > button { position: absolute; right: 2px; bottom: 2px; width: 34px; height: 34px; border: 0; background: none; cursor: pointer; color: var(--muted); font-size: 15px; }
+.combo ul { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none; max-height: 20rem; overflow: auto; background: #fff; border: 1.5px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(48, 46, 46, .16); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.combo li { padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+.combo li:hover, .combo li.on { background: var(--rose); }
+.combo li.all { color: var(--red); font-weight: 600; }
+.combo li.none { color: var(--muted); cursor: default; background: none; }
+.dcount { font-size: 13.5px; color: var(--muted); padding-bottom: 9px; }
+.dcard { position: relative; }
+.dcard .pc-name { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; color: var(--ink); }
+.dcard .pc-name::after { content: ""; position: absolute; inset: 0; border-radius: 10px; } /* the whole card opens the distributor */
+.dcard .lnk { position: relative; z-index: 1; text-align: right; }
+.dcard .pc-lines b { text-align: right; overflow-wrap: anywhere; min-width: 0; }
+.dcard .pc-lines > span > span { flex: 0 0 auto; }
+.dc-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.dc-more { grid-column: 1 / -1; }
+.pc-name { font-weight: 700; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.pc-sub { font-size: 12.5px; color: var(--muted); }
+.pc-big { font: 400 28px/1.15 var(--display); margin-top: auto; padding-top: 6px; }
+.pc-big small { font: 500 13px var(--body); color: var(--muted); margin-left: 5px; }
+.pc-val { font-size: 14px; color: var(--muted); }
+.pc-lines { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-size: 13px; }
+.pc-lines > span { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); }
+.pc-lines b { color: var(--ink); font-weight: 600; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
 .more { border: 0; background: none; color: var(--red); font-weight: 600; cursor: pointer; padding: 6px 0; }
@@ -180,14 +241,23 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
 <header class="band">
   <div class="band-in">
     <img src="/portal/teakay-logo.jpg" alt="Teakay">
-    <h1>Distribution Dashboard</h1>
+    <h1>Stock Dashboard</h1>
     <div class="upd" id="upd"><span id="updText">Loading…</span><button type="button" class="reload" id="reload">Reload</button></div>
   </div>
 </header>
 
+<nav class="pages" aria-label="Pages"><div class="pages-in">
+  <button type="button" data-page="home">Home</button>
+  <button type="button" data-page="distributors">Party</button>
+  <button type="button" data-page="region">Region</button>
+  <button type="button" data-page="district">District</button>
+  <button type="button" data-page="sales">Sales person</button>
+  <button type="button" data-page="product">Product</button>
+</div></nav>
+
 <main>
   <div class="filters" id="filters">
-    <label class="f"><span>Stock as on</span><input type="date" id="fAsOn" aria-label="Stock as on"></label>
+    <label class="f"><span>Stock as on <b id="fDay"></b></span><input type="date" id="fAsOn" aria-label="Stock as on"></label>
     <label class="f"><span>Region</span><select id="fRegion" aria-label="Region"></select></label>
     <label class="f"><span>District</span><select id="fDistrict" aria-label="District"></select></label>
     <label class="f"><span>Type</span><select id="fType" aria-label="Type"></select></label>
@@ -199,9 +269,14 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   <div id="error" class="msg err" hidden></div>
   <div id="empty" class="msg" hidden></div>
 
-  <!-- overview -->
+  <!-- home -->
   <div id="home" class="stack" hidden>
     <section class="tiles" id="tiles" aria-label="Summary"></section>
+
+    <article class="card">
+      <div class="card-head"><h2>Stock in hand over time</h2><div class="key"><span>Total C Box on each report date (each party's latest report up to that day)</span></div></div>
+      <div class="cols" id="trend"></div>
+    </article>
 
     <div class="grid">
       <article class="card">
@@ -209,35 +284,47 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
         <div class="hb" id="geo"></div>
       </article>
       <article class="card">
-        <div class="card-head"><h2>Stock by item</h2><div class="key"><span>C Box in hand</span></div></div>
-        <div class="hb" id="items"></div>
+        <div class="card-head"><h2>Stock by salesperson</h2><div class="key"><span>C Box in hand and latest report date</span></div></div>
+        <div class="hb" id="sales"></div>
       </article>
     </div>
 
-    <article class="card">
-      <div class="card-head"><h2>Stock in hand over time</h2><div class="key"><span>Total C Box on each report date (each distributor's latest report up to that day)</span></div></div>
-      <div class="cols" id="trend"></div>
-    </article>
+    <article class="card" id="items"></article>
+  </div>
 
-    <div class="grid">
-      <article class="card">
-        <div class="card-head"><h2>By district</h2></div>
-        <div class="tablebox"><table id="tDistrict"></table></div>
-      </article>
-      <article class="card">
-        <div class="card-head"><h2>By salesperson</h2></div>
-        <div class="tablebox"><table id="tSales"></table></div>
-      </article>
+  <!-- all distributors -->
+  <div id="distPage" class="stack" hidden>
+    <section class="tiles" id="distTiles" aria-label="Summary"></section>
+
+    <div class="dbar">
+      <div class="f combo"><label for="q">Search party</label>
+        <input type="text" id="q" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list" autocomplete="off" placeholder="Type or pick a name">
+        <button type="button" id="qBtn" tabindex="-1" aria-label="Show all names">▾</button>
+        <ul id="qList" role="listbox" aria-label="Parties" hidden></ul>
+      </div>
+      <label class="f"><span>Sort by</span><select id="fSort">
+        <option value="cbox:-1">Stock: high to low</option>
+        <option value="cbox:1">Stock: low to high</option>
+        <option value="val:-1">Value: high to low</option>
+        <option value="val:1">Value: low to high</option>
+        <option value="last:-1">Last report: newest first</option>
+        <option value="last:1">Last report: oldest first</option>
+        <option value="name:1">Name: A to Z</option>
+        <option value="name:-1">Name: Z to A</option>
+        <option value="district:1">District: A to Z</option>
+        <option value="type:1">Type: Super Stockist first</option>
+        <option value="sales:1">Salesperson: A to Z</option>
+      </select></label>
+      <span class="dcount" id="dCount"></span>
     </div>
 
-    <article class="card">
-      <div class="card-head"><h2>Distributors</h2>
-        <div class="tools"><input type="search" class="search" id="q" placeholder="Search distributor" aria-label="Search distributor"></div></div>
-      <div class="tablebox" style="max-height:44rem"><table id="tDist"></table></div>
-    </article>
+    <div class="pcards" id="dCards"></div>
 
     <details class="check" id="check" hidden><summary id="checkSum"></summary><div id="checkBody"></div></details>
   </div>
+
+  <!-- region, district, sales person and product: cards, then one page each -->
+  <div id="cardsPage" class="stack" hidden></div>
 
   <!-- one distributor -->
   <div id="detail" class="stack" hidden></div>
@@ -269,8 +356,11 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     return null;
   }
   const dateOf = (n) => new Date(n * DAY);
-  const fmtDay = (n) => { if (n == null) return "—"; const d = dateOf(n); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  const wday = (n) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dateOf(n).getUTCDay()];
+  const fmtDay = (n) => { if (n == null) return "—"; const d = dateOf(n); return d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear() + ", " + wday(n); };
   const shortDay = (n) => { const d = dateOf(n); return d.getUTCDate() + " " + MON[d.getUTCMonth()]; };
+  const dayLbl = (n) => shortDay(n) + '<span class="wd">' + wday(n) + "</span>"; // under a bar: date, then the weekday
+  const dayTxt = (n) => shortDay(n) + ", " + wday(n);
   const isoDay = (n) => dateOf(n).toISOString().slice(0, 10);
   const now = new Date();
   const TODAY = dayOf(now.getFullYear(), now.getMonth(), now.getDate());
@@ -351,9 +441,10 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
         const prod = txt(r[c.p]) || "Unknown item";
         const dup = day + "|" + sq(name) + "|" + sq(prod); if (seen.has(dup)) continue; seen.add(dup); // same file imported twice
         const x = getD(sq(name), name);
-        let s = x.snaps.get(day); if (!s) { s = { day, cbox: 0, val: 0, units: 0, items: [] }; x.snaps.set(day, s); }
+        let s = x.snaps.get(day); if (!s) { s = { day, cbox: 0, val: 0, units: 0, items: [], by: "" }; x.snaps.set(day, s); }
         const it = { prod, cat: txt(r[c.cat]), ptd: num(r[c.ptd]), units: num(r[c.u]), cbox: num(r[c.cb]), val: num(r[c.val]) };
         s.items.push(it); s.cbox += it.cbox; s.val += it.val; s.units += it.units;
+        s.by = txt(r[c.e]) || s.by; // who took this report
         if (day >= x.lastSeen) { x.lastSeen = day; x.type = txt(r[c.t]) || x.type; x.supplier = txt(r[c.ss]) || ""; x.sales = txt(r[c.e]) || x.sales; }
       }
     }
@@ -380,15 +471,15 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   function snapAt(x, day) { let best = null; for (const d of x.days) { if (d > day) break; best = d; } return best == null ? null : x.snaps.get(best); }
 
   // ---------- state ----------
-  const S = { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", sort: "cbox", dir: -1, d: null, limit: 50 };
+  const S = { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", pick: null, cardSort: "cbox:-1", d: null, page: "home", k: null, limit: 50 };
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
-    S.d = p.get("d"); S.asOn = p.get("on") ? parseDay(p.get("on")) : null;
+    S.d = p.get("d"); const pg = p.get("p"); S.page = pg === "distributors" || KINDS[pg] ? pg : S.d ? "distributors" : "home"; S.k = KINDS[S.page] ? p.get("k") : null; S.asOn = p.get("on") ? parseDay(p.get("on")) : null;
     S.region = p.get("r") || "All"; S.district = p.get("di") || "All"; S.type = p.get("t") || "All"; S.sales = p.get("s") || "All"; S.status = p.get("st") || "Active";
   }
   function writeHash(push) {
     const p = new URLSearchParams();
-    if (S.d) p.set("d", S.d);
+    if (S.page !== "home") p.set("p", S.page); if (S.k) p.set("k", S.k); if (S.d) p.set("d", S.d);
     if (S.asOn != null) p.set("on", isoDay(S.asOn));
     if (S.region !== "All") p.set("r", S.region); if (S.district !== "All") p.set("di", S.district);
     if (S.type !== "All") p.set("t", S.type); if (S.sales !== "All") p.set("s", S.sales); if (S.status !== "Active") p.set("st", S.status);
@@ -403,7 +494,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
       const r = await fetch("/api/distribution", { cache: "no-store" });
       if (r.status === 401) { location.replace("/login?next=" + encodeURIComponent(location.pathname + location.hash)); return; }
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "Could not load the Distributor sheet (" + r.status + ").");
+      if (!r.ok) throw new Error(j.error || "Could not load the Stock Dashboard sheet (" + r.status + ").");
       D = build(j.tabs || []);
       $("error").hidden = true; $("upd").classList.remove("err");
       $("updText").textContent = "Updated " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
@@ -419,18 +510,74 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   const typeTag = (t) => '<span class="tag ' + ({ "super stockist": "ss", stockist: "st", "sub stockist": "sub" }[t.toLowerCase()] || "") + '">' + esc(t) + "</span>";
   const ageHtml = (last, on) => { if (last == null) return '<span class="muted">No report</span>'; const a = on - last; return '<span class="' + (a > STALE ? "age-old" : a > 3 ? "age-mid" : "") + '">' + fmtDay(last) + '</span><span class="sub-l">' + (a === 0 ? "same day" : a + " day" + (a === 1 ? "" : "s") + " before") + "</span>"; };
   const opts = (sel, all, values, cur) => { sel.replaceChildren(new Option(all, "All"), ...values.map((v) => new Option(v, v))); sel.value = values.includes(cur) ? cur : "All"; return sel.value; };
-  const bars = (rows, cls, click) => { const max = Math.max(1, ...rows.map((r) => r.v)); return rows.map((r) => '<div class="hb-row"><div class="hb-name">' + (click && r.key ? '<button type="button" ' + click + '="' + esc(r.key) + '">' + esc(r.name) + "</button>" : esc(r.name)) + (r.sub ? '<span class="sub-l">' + r.sub + "</span>" : "") + '</div><div class="track" title="' + esc(r.name) + ": " + fmt(r.v, 1) + ' C Box"><div class="fill ' + (cls || "") + '" style="width:' + (r.v / max) * 100 + '%"></div></div><div class="hb-num"><b>' + fmt(r.v, 1) + '</b> C Box · <span class="muted">' + rs(r.val) + "</span></div></div>").join("") || '<p class="empty">No stock reported.</p>'; };
+  const bars = (rows, cls, click, top) => { const max = top || Math.max(1, ...rows.map((r) => r.v)); return rows.map((r) => '<div class="hb-row"><div class="hb-name">' + (click && r.key ? '<button type="button" ' + click + '="' + esc(r.key) + '">' + esc(r.name) + "</button>" : esc(r.name)) + (r.sub ? '<span class="sub-l">' + r.sub + "</span>" : "") + '</div><div class="track" title="' + esc(r.name) + ": " + fmt(r.v, 1) + ' C Box"><div class="fill ' + (cls || "") + '" style="width:' + (r.v / max) * 100 + '%"></div></div><div class="hb-num"><b>' + fmt(r.v, 1) + '</b> C Box' + (r.val == null ? "" : ' · <span class="muted">' + rs(r.val) + "</span>") + "</div></div>").join("") || '<p class="empty">No stock reported.</p>'; };
   const tile = (lbl, big, unit, sub, cls) => '<div class="tile"><div class="lbl">' + lbl + '</div><div class="big ' + (cls || "") + '">' + big + (unit ? "<small>" + unit + "</small>" : "") + "</div>" + (sub ? '<div class="sub">' + sub + "</div>" : "") + "</div>";
 
+  // ---------- pages with cards: region, district, sales person, product ----------
+  // own = filters a page of this kind sets itself, so they are hidden and ignored there
+  const KINDS = {
+    region: { one: "Region", all: "All regions", of: (x) => x.region, own: ["region", "district"] },
+    district: { one: "District", all: "All districts", of: (x) => x.district, own: ["region", "district"] },
+    sales: { one: "Sales person", all: "All sales persons", of: (x) => x.sales || "Not set", own: ["sales"] },
+    product: { one: "Product", all: "All products", own: [] },
+  };
+  const FILTERS = { region: "fRegion", district: "fDistrict", sales: "fSales" };
+
+  // ---------- shared pieces ----------
+  const rowAt = (x, on) => { const s = snapAt(x, on); return { x, s, cbox: s ? s.cbox : 0, val: s ? s.val : 0, last: s ? s.day : null }; };
+  const pickRows = (all, on, skip) => all.filter((x) => (S.status === "All" || x.status === S.status) && (S.type === "All" || x.typeLabel === S.type) &&
+    (skip.includes("region") || S.region === "All" || x.region === S.region) && (skip.includes("district") || S.district === "All" || x.district === S.district) &&
+    (skip.includes("sales") || S.sales === "All" || x.sales === S.sales)).map((x) => rowAt(x, on));
+  const inProd = (s, p) => { let cbox = 0, val = 0, units = 0, has = false; if (s) for (const it of s.items) if (it.prod === p) { has = true; cbox += it.cbox; val += it.val; units += it.units; } return { cbox, val, units, has }; };
+
+  function sums(rows, on) {
+    const withStock = rows.filter((r) => r.s);
+    return { withStock, C: withStock.reduce((a, r) => a + r.cbox, 0), V: withStock.reduce((a, r) => a + r.val, 0), stale: withStock.filter((r) => on - r.last > STALE).length, never: rows.length - withStock.length, latest: withStock.reduce((a, r) => Math.max(a, r.last), -1) };
+  }
+  const beforeText = (on, d) => (on - d === 0 ? "on the as-on date" : on - d + (on - d === 1 ? " day" : " days") + " before");
+  function tilesHtml(rows, on) {
+    const t = sums(rows, on), n = (k) => rows.filter((r) => r.x.typeLabel === k).length;
+    return tile("Stock in hand", fmt(t.C, 1), "C Box", "as on " + fmtDay(on)) +
+      tile("Stock value", rs(t.V), "", "at PTD") +
+      tile("Parties", rows.length, "", [["Super Stockist", "SS"], ["Stockist", "Stockist"], ["Sub Stockist", "Sub"]].map(([k, l]) => n(k) + " " + l).join(" · ")) +
+      tile("Reported stock", t.withStock.length, "of " + rows.length, t.never ? t.never + " never reported" : "all have reported", t.never ? "" : "good") +
+      tile("Not updated", t.stale, "", "last report over " + STALE + " days old", t.stale ? "bad" : "good") +
+      tile("Latest report", t.latest >= 0 ? shortDay(t.latest) : "—", t.latest >= 0 ? wday(t.latest) : "", t.latest >= 0 ? beforeText(on, t.latest) : "");
+  }
+  // one bar per date on which a distributor shown here sent a report (for a product: a report that has it, or the first one without it)
+  function trendHtml(rows, on, prod) {
+    const daysOf = (x) => (prod == null ? x.days : x.days.filter((d, i) => inProd(x.snaps.get(d), prod).has || (i > 0 && inProd(x.snaps.get(x.days[i - 1]), prod).has)));
+    const days = [...new Set(rows.flatMap((r) => daysOf(r.x)))].filter((d) => d <= on).sort((a, b) => a - b).slice(-24);
+    const tot = days.map((d) => rows.reduce((a, r) => { const s = snapAt(r.x, d); return a + (s ? (prod == null ? s.cbox : inProd(s, prod).cbox) : 0); }, 0));
+    const tmax = Math.max(1, ...tot);
+    return days.map((d, i) => '<div class="wk-col' + (d === on ? " sel" : "") + '"><button type="button" data-on="' + isoDay(d) + '" title="See stock as on ' + fmtDay(d) + '"><div class="wk-bars"><div class="wk-bar ac" style="height:' + (tot[i] / tmax) * 100 + '%"><span>' + fmt(tot[i]) + '</span></div></div><div class="wk-lbl">' + dayLbl(d) + "</div></button></div>").join("") || '<p class="empty">No stock reports up to this date.</p>';
+  }
+  const toEnd = (id) => { $(id).scrollLeft = $(id).scrollWidth; }; // open on the newest dates
+  function groupBars(rows, keyFn, attr) {
+    const m = new Map();
+    for (const r of rows) if (r.s) { const k = keyFn(r.x); const g = m.get(k) || { name: k, key: k, v: 0, val: 0, n: 0 }; g.v += r.cbox; g.val += r.val; g.n++; m.set(k, g); }
+    return bars([...m.values()].sort((a, b) => b.v - a.v).map((g) => ({ ...g, sub: g.n + " reporting" })), "", attr);
+  }
+  function itemsOf(rows) {
+    const im = new Map();
+    for (const r of rows) if (r.s) for (const it of r.s.items) { const g = im.get(it.prod) || { name: it.prod, key: it.prod, cat: it.cat, v: 0, val: 0, units: 0, who: new Set() }; g.v += it.cbox; g.val += it.val; g.units += it.units; g.who.add(r.x.key); im.set(it.prod, g); }
+    return [...im.values()].sort((a, b) => b.v - a.v);
+  }
+  // stock of each salesperson (latest report of each of their distributors) with the date of their newest report
+  function salesBars(rows, on, attr) {
+    const sm = new Map();
+    for (const r of rows) if (r.s) { const k = r.x.sales || "Not set"; const g = sm.get(k) || { name: k, key: r.x.sales, v: 0, val: 0, last: -1 }; g.v += r.cbox; g.val += r.val; g.last = Math.max(g.last, r.last); sm.set(k, g); }
+    return bars([...sm.values()].sort((a, b) => b.v - a.v).map((g) => ({ ...g, sub: '<span class="' + (on - g.last > STALE ? "age-old" : "") + '">' + fmtDay(g.last) + "</span>" })), "blue", attr);
+  }
   // ---------- render ----------
   function render() {
     if (!D) return;
     const all = [...D.dists.values()];
-    if (!D.hasStock && !all.length) { $("home").hidden = true; $("detail").hidden = true; $("empty").hidden = false; $("empty").textContent = "No stock report found in the Distributor sheet. Import the stock report into the Stock_Report tab."; return; }
+    if (!D.hasStock && !all.length) { $("home").hidden = true; $("distPage").hidden = true; $("cardsPage").hidden = true; $("detail").hidden = true; $("empty").hidden = false; $("empty").textContent = "No stock report found in the Stock Dashboard sheet. Import the stock report into the Stock_Report tab."; return; }
     $("empty").hidden = true;
     const lastDay = D.allDays.length ? D.allDays[D.allDays.length - 1] : TODAY;
     const on = S.asOn != null ? S.asOn : Math.max(lastDay, TODAY);
-    $("fAsOn").value = isoDay(on);
+    $("fAsOn").value = isoDay(on); $("fDay").textContent = "· " + wday(on);
 
     // filter options follow each other (region → district)
     const byStatus = all.filter((x) => S.status === "All" || x.status === S.status);
@@ -440,89 +587,204 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     S.type = opts($("fType"), "All types", TYPES.filter((t) => all.some((x) => x.typeLabel === t)), S.type);
     S.sales = opts($("fSales"), "All salespeople", [...new Set(all.map((x) => x.sales).filter(Boolean))].sort(), S.sales);
     $("fStatus").value = S.status;
-    $("reset").disabled = S.asOn == null && S.region === "All" && S.district === "All" && S.type === "All" && S.sales === "All" && S.status === "Active";
+    $("reset").disabled = S.asOn == null && S.region === "All" && S.district === "All" && S.type === "All" && S.sales === "All" && S.status === "Active" && !S.q && !S.pick;
     writeHash(false);
+    for (const [f, id] of Object.entries(FILTERS)) $(id).closest("label").hidden = !S.d && !!S.k && (KINDS[S.page].own.includes(f));
+    document.querySelectorAll(".pages [data-page]").forEach((b) => { const on = b.dataset.page === S.page; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 
     if (S.d && D.dists.has(S.d)) return renderDetail(D.dists.get(S.d), on);
     S.d = null;
-    $("detail").hidden = true; $("home").hidden = false; $("filters").hidden = false;
+    $("detail").hidden = true; $("home").hidden = S.page !== "home"; $("distPage").hidden = S.page !== "distributors"; $("cardsPage").hidden = !KINDS[S.page];
+    if (KINDS[S.page]) return S.k ? renderOne(all, on) : renderCards(all, on);
 
-    const rows = inRegion.filter((x) => (S.district === "All" || x.district === S.district) && (S.type === "All" || x.typeLabel === S.type) && (S.sales === "All" || x.sales === S.sales))
-      .map((x) => { const s = snapAt(x, on); return { x, s, cbox: s ? s.cbox : 0, val: s ? s.val : 0, last: s ? s.day : null }; });
-    const withStock = rows.filter((r) => r.s);
-    const C = withStock.reduce((a, r) => a + r.cbox, 0), V = withStock.reduce((a, r) => a + r.val, 0);
-    const n = (t) => rows.filter((r) => r.x.typeLabel === t).length;
-    const stale = withStock.filter((r) => on - r.last > STALE).length;
-    const never = rows.filter((r) => !r.s).length;
-    const latest = withStock.reduce((a, r) => Math.max(a, r.last), -1);
+    const rows = pickRows(all, on, []);
+    if (S.page === "home") {
+      $("trend").innerHTML = trendHtml(rows, on); toEnd("trend");
+      $("tiles").innerHTML = tilesHtml(rows, on);
+      // by region (or by district once a region is chosen)
+      if (S.region === "All") { $("geoTitle").textContent = "Stock by region"; $("geo").innerHTML = groupBars(rows, (x) => x.region, "data-region"); }
+      else { $("geoTitle").textContent = S.region + " districts"; $("geo").innerHTML = groupBars(rows, (x) => x.district, "data-district"); }
+      $("sales").innerHTML = salesBars(rows, on, "data-sales");
+      $("items").innerHTML = productsHtml("hp", "Stock by item"); wireProducts("hp", rows);
+      return;
+    }
 
-    $("tiles").innerHTML =
-      tile("Stock in hand", fmt(C, 1), "C Box", "as on " + fmtDay(on)) +
-      tile("Stock value", rs(V), "", "at PTD") +
-      tile("Distributors", rows.length, "", [["Super Stockist", "SS"], ["Stockist", "Stockist"], ["Sub Stockist", "Sub"]].map(([t, l]) => n(t) + " " + l).join(" · ")) +
-      tile("Reported stock", withStock.length, "of " + rows.length, never ? never + " never reported" : "all have reported", never ? "" : "good") +
-      tile("Not updated", stale, "", "last report over " + STALE + " days old", stale ? "bad" : "good") +
-      tile("Latest report", latest >= 0 ? shortDay(latest) : "—", "", latest >= 0 ? (on - latest === 0 ? "on the as-on date" : on - latest + (on - latest === 1 ? " day" : " days") + " before") : "");
-
-    // by region (or by district once a region is chosen)
-    const group = (keyFn) => { const m = new Map(); for (const r of withStock) { const k = keyFn(r.x); const g = m.get(k) || { name: k, key: k, v: 0, val: 0, n: 0 }; g.v += r.cbox; g.val += r.val; g.n++; m.set(k, g); } return [...m.values()].sort((a, b) => b.v - a.v); };
-    if (S.region === "All") { $("geoTitle").textContent = "Stock by region"; $("geo").innerHTML = bars(group((x) => x.region).map((g) => ({ ...g, sub: g.n + " reporting" })), "", "data-region"); }
-    else { $("geoTitle").textContent = S.region + " districts"; $("geo").innerHTML = bars(group((x) => x.district).map((g) => ({ ...g, sub: g.n + " reporting" })), "", "data-district"); }
-
-    // by item (latest report of each distributor)
-    const im = new Map();
-    for (const r of withStock) for (const it of r.s.items) { const g = im.get(it.prod) || { name: it.prod, v: 0, val: 0 }; g.v += it.cbox; g.val += it.val; im.set(it.prod, g); }
-    $("items").innerHTML = bars([...im.values()].sort((a, b) => b.v - a.v), "gold");
-
-    // over time
-    const days = [...new Set(rows.flatMap((r) => r.x.days))].filter((d) => d <= on).sort((a, b) => a - b).slice(-24); // only dates when a distributor shown here sent a report
-    const tot = days.map((d) => rows.reduce((a, r) => { const s = snapAt(r.x, d); return a + (s ? s.cbox : 0); }, 0));
-    const tmax = Math.max(1, ...tot);
-    $("trend").innerHTML = days.map((d, i) => '<div class="wk-col' + (d === on ? " sel" : "") + '"><button type="button" data-on="' + isoDay(d) + '" title="See stock as on ' + fmtDay(d) + '"><div class="wk-bars"><div class="wk-bar ac" style="height:' + (tot[i] / tmax) * 100 + '%"><span>' + fmt(tot[i]) + '</span></div></div><div class="wk-lbl">' + shortDay(d) + "</div></button></div>").join("") || '<p class="empty">No stock reports up to this date.</p>';
-
-    // by district
-    const dm = new Map();
-    for (const r of rows) { const k = r.x.district; const g = dm.get(k) || { name: k, region: r.x.region, ss: 0, st: 0, sub: 0, rep: 0, n: 0, cbox: 0, val: 0 }; g.n++; const t = r.x.typeLabel; if (t === "Super Stockist") g.ss++; else if (t === "Sub Stockist") g.sub++; else if (t === "Stockist") g.st++; if (r.s) { g.rep++; g.cbox += r.cbox; g.val += r.val; } dm.set(k, g); }
-    const dl = [...dm.values()].sort((a, b) => b.cbox - a.cbox || a.name.localeCompare(b.name));
-    $("tDistrict").innerHTML = '<thead><tr><th class="dist">District</th><th class="n">SS</th><th class="n">Stockist</th><th class="n">Sub</th><th class="n">Reported</th><th class="n">C Box</th><th class="n">Value</th></tr></thead><tbody>' +
-      dl.map((g) => '<tr><td class="dist">' + (g.name === "District not set" ? '<span class="muted">' + g.name + "</span>" : '<button type="button" class="lnk" data-district="' + esc(g.name) + '">' + esc(g.name) + "</button>") + '<span class="sub-l">' + esc(g.region) + '</span></td><td class="n">' + g.ss + '</td><td class="n">' + g.st + '</td><td class="n">' + g.sub + '</td><td class="n">' + g.rep + ' <span class="muted">/ ' + g.n + '</span></td><td class="n"><b>' + fmt(g.cbox, 1) + '</b></td><td class="n">' + rs(g.val) + "</td></tr>").join("") +
-      '</tbody><tfoot><tr class="tot"><td class="dist">Total</td><td class="n">' + n("Super Stockist") + '</td><td class="n">' + n("Stockist") + '</td><td class="n">' + n("Sub Stockist") + '</td><td class="n">' + withStock.length + ' <span class="muted">/ ' + rows.length + '</span></td><td class="n">' + fmt(C, 1) + '</td><td class="n">' + rs(V) + "</td></tr></tfoot>";
-
-    // by salesperson
-    const sm = new Map();
-    for (const r of rows) { const k = r.x.sales || "Not set"; const g = sm.get(k) || { name: k, n: 0, rep: 0, stale: 0, cbox: 0, val: 0, last: null }; g.n++; if (r.s) { g.rep++; g.cbox += r.cbox; g.val += r.val; if (on - r.last > STALE) g.stale++; g.last = Math.max(g.last ?? -1, r.last); } sm.set(k, g); }
-    $("tSales").innerHTML = '<thead><tr><th class="dist">Salesperson</th><th class="n">Distributors</th><th class="n">Not updated</th><th>Latest report</th><th class="n">C Box</th><th class="n">Value</th></tr></thead><tbody>' +
-      [...sm.values()].sort((a, b) => b.cbox - a.cbox).map((g) => '<tr><td class="dist">' + (g.name === "Not set" ? '<span class="muted">Not set</span>' : '<button type="button" class="lnk" data-sales="' + esc(g.name) + '">' + esc(g.name) + "</button>") + '</td><td class="n">' + g.n + '</td><td class="n">' + (g.stale ? '<span class="bad">' + g.stale + "</span>" : "0") + "</td><td>" + ageHtml(g.last, on) + '</td><td class="n"><b>' + fmt(g.cbox, 1) + '</b></td><td class="n">' + rs(g.val) + "</td></tr>").join("") + "</tbody>";
-
-    // distributors
-    const q = S.q.trim().toLowerCase();
-    const list = rows.filter((r) => !q || (r.x.name + " " + r.x.district + " " + r.x.supplier + " " + r.x.sales).toLowerCase().includes(q));
-    const by = { name: (r) => r.x.name.toLowerCase(), type: (r) => r.x.typeLabel, district: (r) => r.x.district, last: (r) => (r.last == null ? -1e9 : r.last), cbox: (r) => r.cbox, val: (r) => r.val };
-    const kf = by[S.sort] || by.cbox;
-    list.sort((a, b) => { const x = kf(a), y = kf(b); return (x < y ? -1 : x > y ? 1 : 0) * S.dir || a.x.name.localeCompare(b.x.name); });
-    const th = (k, l, c) => '<th class="' + (c || "") + '"><button type="button" data-sort="' + k + '" class="' + (S.sort === k ? "on" : "") + '">' + l + (S.sort === k ? (S.dir > 0 ? " ↑" : " ↓") : "") + "</button></th>";
-    const shown = list.slice(0, S.limit);
-    $("tDist").innerHTML = "<thead><tr>" + th("name", "Distributor", "dist") + th("type", "Type") + th("district", "District") + "<th>Supplied by</th><th>Salesperson</th>" + th("last", "Last stock report") + th("cbox", "C Box", "n") + th("val", "Value", "n") + "</tr></thead><tbody>" +
-      (shown.map((r) => { const x = r.x; const sup = x.supplier ? (x.supplierKey ? '<button type="button" class="lnk" data-d="' + esc(x.supplierKey) + '">' + esc(x.supplier) + "</button>" : esc(x.supplier)) : x.type ? '<span class="muted">Direct</span>' : '<span class="muted">—</span>';
-        return '<tr><td class="dist"><button type="button" class="lnk" data-d="' + esc(x.key) + '">' + esc(x.name) + "</button>" + (x.status === "Inactive" ? ' <span class="tag off">Inactive</span>' : "") + (!x.inList ? ' <span class="tag warn">Not in list</span>' : "") + "</td><td>" + typeTag(x.typeLabel) + "</td><td>" + (x.geo.district ? esc(x.district) + '<span class="sub-l">' + esc(x.region) + "</span>" : '<span class="muted">Not set</span>') + "</td><td>" + sup + "</td><td>" + (x.sales ? esc(x.sales) : '<span class="muted">—</span>') + "</td><td>" + ageHtml(r.last, on) + '</td><td class="n"><b>' + (r.s ? fmt(r.cbox, 1) : "—") + '</b></td><td class="n">' + (r.s ? rs(r.val) : "—") + "</td></tr>"; }).join("") ||
-        '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">No distributor matches.</td></tr>') + "</tbody>" +
-      (list.length > S.limit ? '<tfoot><tr><td colspan="8"><button type="button" class="more" id="more">Show all ' + list.length + " distributors</button></td></tr></tfoot>" : "");
-
+    $("distTiles").innerHTML = tilesHtml(rows, on);
+    renderDistCards(rows, on);
     // names to check
     const noGeo = all.filter((x) => !x.geo.district && x.status === "Active");
     const guessed = all.filter((x) => x.geo.guess && x.status === "Active");
     const notIn = all.filter((x) => !x.inList);
     const parts = [];
     if (notIn.length) parts.push("<p><b>" + notIn.length + " in the stock report but not in the Distributor_View tab</b> (counted as Active). Add them to the list to set their status.</p><ul>" + notIn.map((x) => "<li>" + esc(x.name) + "</li>").join("") + "</ul>");
-    if (noGeo.length) parts.push("<p><b>" + noGeo.length + " active distributors without a district.</b> Their name needs “, District” at the end, spelled as in the Region_Map tab.</p><ul>" + noGeo.map((x) => "<li>" + esc(x.name) + ' <span class="muted">(' + esc(x.geo.why) + ")</span></li>").join("") + "</ul>");
+    if (noGeo.length) parts.push("<p><b>" + noGeo.length + " active parties without a district.</b> Their name needs “, District” at the end, spelled as in the Region_Map tab.</p><ul>" + noGeo.map((x) => "<li>" + esc(x.name) + ' <span class="muted">(' + esc(x.geo.why) + ")</span></li>").join("") + "</ul>");
     if (guessed.length) parts.push("<p><b>" + guessed.length + " district names matched by close spelling.</b> Check they're right.</p><ul>" + guessed.map((x) => "<li>" + esc(x.name) + " → " + esc(x.district) + "</li>").join("") + "</ul>");
     $("check").hidden = !parts.length;
     $("checkSum").textContent = "Names to check (" + (notIn.length + noGeo.length + guessed.length) + ")";
     $("checkBody").innerHTML = parts.join("");
   }
 
+  // one party as a card; clicking it opens the party's page
+  function partyCard(r, on, withSup) {
+    const line = (l, v) => '<span><span>' + l + "</span><b>" + v + "</b></span>";
+      const x = r.x;
+      const sup = x.supplier ? (x.supplierKey ? '<button type="button" class="lnk" data-d="' + esc(x.supplierKey) + '">' + esc(x.supplier) + "</button>" : esc(x.supplier)) : x.type ? "Direct" : "—";
+      return '<article class="pcard dcard"><button type="button" class="pc-name" data-d="' + esc(x.key) + '">' + esc(x.name) + '</button><span class="dc-tags">' + typeTag(x.typeLabel) + (x.status === "Inactive" ? '<span class="tag off">Inactive</span>' : "") + (!x.inList ? '<span class="tag warn">Not in list</span>' : "") + "</span>" +
+        '<span class="pc-big">' + (r.s ? fmt(r.cbox, 1) + "<small>C Box</small>" : "—") + '</span><span class="pc-val">' + (r.s ? rs(r.val) : "No stock report") + "</span>" +
+        '<span class="pc-lines">' + line("District", x.geo.district ? esc(x.district) : "Not set") + line("Region", x.geo.district ? esc(x.region) : "Not set") + (withSup ? line("Supplied by", sup) : "") + line("Salesperson", x.sales ? esc(x.sales) : "—") + line("Last stock report", ageHtml(r.last, on)) + "</span></article>";
+  }
+
+  function sortParties(list) {
+    const [k, d] = S.cardSort.split(":"), dir = +d;
+    const val = { cbox: (r) => r.cbox, val: (r) => r.val, last: (r) => r.last, name: (r) => r.x.name.toLowerCase(), district: (r) => r.x.district.toLowerCase(), type: (r) => TYPES.indexOf(r.x.typeLabel), sales: (r) => r.x.sales.toLowerCase() }[k];
+    const none = (r) => (k === "cbox" || k === "val" || k === "last" ? !r.s : k === "sales" ? !r.x.sales : false); // nothing to sort by: always at the end
+    list.sort((a, b) => none(a) - none(b) || (none(a) ? 0 : (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * dir) || a.x.name.localeCompare(b.x.name));
+    return list;
+  }
+  // parties at the end of a region, district, sales person or product page: search, sort, top 10 and a button for all
+  const TOP = 10;
+  function partiesHtml() {
+    return '<article class="card"><div class="card-head"><h2>Parties</h2></div><div class="dbar">' +
+      '<div class="f combo"><label for="oneQ">Search party</label><input type="text" id="oneQ" role="combobox" aria-expanded="false" aria-controls="oneList" aria-autocomplete="list" autocomplete="off" placeholder="Type or pick a name"><button type="button" id="oneBtn" tabindex="-1" aria-label="Show all names">▾</button><ul id="oneList" role="listbox" aria-label="Parties" hidden></ul></div>' +
+      '<label class="f"><span>Sort by</span><select id="oneSort">' + [...$("fSort").options].map((o) => '<option value="' + o.value + '">' + esc(o.text) + "</option>").join("") + '</select></label><span class="dcount" id="oneCount"></span></div><div class="pcards" id="oneCards"></div></article>';
+  }
+  function wireParties(rows, on) {
+    const key = S.page + "|" + S.k;
+    if (!S.one || S.one.key !== key) S.one = { key, q: "", pick: null, all: false };
+    const st = S.one, names = namesOf(rows);
+    if (st.pick && !names.some((n) => n.key === st.pick)) st.pick = null;
+    const draw = () => {
+      const q = st.q.trim().toLowerCase();
+      const list = sortParties(rows.filter((r) => (st.pick ? r.x.key === st.pick : !q || r.x.name.toLowerCase().includes(q))));
+      const shown = st.all ? list : list.slice(0, TOP);
+      $("oneCards").innerHTML = (shown.map((r) => partyCard(r, on, true)).join("") || '<p class="empty">No party matches.</p>') +
+        (list.length > TOP ? '<div class="dc-more"><button type="button" class="btn" id="oneAll">' + (st.all ? "Show top " + TOP + " only" : "Show all " + list.length + " parties") + "</button></div>" : "");
+      $("oneCount").textContent = shown.length < list.length ? "Showing " + shown.length + " of " + list.length + " parties" : list.length + (list.length === 1 ? " party" : " parties");
+      if ($("oneAll")) $("oneAll").onclick = () => { st.all = !st.all; draw(); if (!st.all) $("oneCards").closest(".card").scrollIntoView({ block: "start" }); };
+    };
+    $("oneQ").value = st.pick ? names.find((n) => n.key === st.pick).name : st.q;
+    $("oneSort").value = S.cardSort;
+    $("oneSort").onchange = (e) => { S.cardSort = e.target.value; draw(); };
+    combo($("oneQ"), $("oneList"), $("oneBtn"), { names: () => names, picked: () => st.pick, typed: (v) => { st.pick = null; st.q = v; draw(); }, choose: (n) => { st.pick = n.key; st.q = ""; draw(); } });
+    draw();
+  }
+
+  // distributor cards: everything the table had, one card each
+  const namesOf = (rows) => rows.map((r) => ({ key: r.x.key, name: r.x.name, sub: r.x.district })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  let nameList = [];
+  function renderDistCards(rows, on) {
+    nameList = namesOf(rows);
+    if (S.pick && !nameList.some((n) => n.key === S.pick)) { S.pick = null; S.q = ""; $("q").value = ""; }
+    const q = S.q.trim().toLowerCase();
+    const list = rows.filter((r) => (S.pick ? r.x.key === S.pick : !q || r.x.name.toLowerCase().includes(q)));
+    sortParties(list);
+    $("dCards").innerHTML = list.slice(0, S.limit).map((r) => partyCard(r, on, true)).join("") + (list.length > S.limit ? '<div class="dc-more"><button type="button" class="more" id="more">Show all ' + list.length + " parties</button></div>" : "") || '<p class="empty">No party matches.</p>';
+    $("dCount").textContent = list.length + (list.length === 1 ? " party" : " parties");
+    $("fSort").value = S.cardSort;
+  }
+
+  // product bars with search, top 10 and a button for all (id: "hp" on Home, "op" on a region, district or sales person page)
+  function productsHtml(id, title) {
+    return '<div class="card-head"><h2>' + title + '</h2><div class="key"><span>C Box in hand</span></div></div><div class="dbar">' +
+      '<div class="f combo"><label for="' + id + 'Q">Search product</label><input type="text" id="' + id + 'Q" role="combobox" aria-expanded="false" aria-controls="' + id + 'List" aria-autocomplete="list" autocomplete="off" placeholder="Type or pick a name"><button type="button" id="' + id + 'Btn" tabindex="-1" aria-label="Show all names">▾</button><ul id="' + id + 'List" role="listbox" aria-label="Products" hidden></ul></div>' +
+      '<span class="dcount" id="' + id + 'Count"></span></div><div class="hb" id="' + id + 'Bars"></div><div id="' + id + 'More"></div>';
+  }
+  function wireProducts(id, rows) {
+    const key = S.page + "|" + (S.k || "");
+    if (!S.prod || S.prod.key !== key) S.prod = { key, q: "", pick: null, all: false };
+    const st = S.prod, items = itemsOf(rows), top = Math.max(1, ...items.map((g) => g.v));
+    const names = items.map((g) => ({ key: g.key, name: g.name, sub: "" })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    if (st.pick && !names.some((n) => n.key === st.pick)) st.pick = null;
+    const draw = () => {
+      const q = st.q.trim().toLowerCase();
+      const list = items.filter((g) => (st.pick ? g.key === st.pick : !q || g.name.toLowerCase().includes(q)));
+      const shown = st.all ? list : list.slice(0, TOP);
+      $(id + "Bars").innerHTML = items.length && !list.length ? '<p class="empty">No product matches.</p>' : bars(shown, "gold", "data-go-product", top);
+      $(id + "Count").textContent = shown.length < list.length ? "Showing " + shown.length + " of " + list.length + " products" : list.length + (list.length === 1 ? " product" : " products");
+      $(id + "More").innerHTML = list.length > TOP ? '<button type="button" class="btn">' + (st.all ? "Show top " + TOP + " only" : "Show all " + list.length + " products") + "</button>" : "";
+      const b = $(id + "More").firstChild;
+      if (b) b.onclick = () => { st.all = !st.all; draw(); if (!st.all) $(id + "Bars").closest(".card").scrollIntoView({ block: "start" }); };
+    };
+    $(id + "Q").value = st.pick || st.q;
+    combo($(id + "Q"), $(id + "List"), $(id + "Btn"), { all: "All products", names: () => names, picked: () => st.pick, typed: (v) => { st.pick = null; st.q = v; draw(); }, choose: (n) => { st.pick = n.key; st.q = ""; draw(); } });
+    draw();
+  }
+
+  // the cards of one kind
+  function renderCards(all, on) {
+    const K = KINDS[S.page], rows = pickRows(all, on, []);
+    const card = (name, sub, v, val, lines) => '<button type="button" class="pcard" data-go-' + S.page + '="' + esc(name) + '"><span class="pc-name">' + esc(name) + "</span>" + (sub ? '<span class="pc-sub">' + sub + "</span>" : "") + '<span class="pc-big">' + fmt(v, 1) + "<small>C Box</small></span><span class=\"pc-val\">" + rs(val) + '</span><span class="pc-lines">' + lines.map(([l, x, c]) => "<span><span>" + l + '</span><b class="' + (c || "") + '">' + x + "</b></span>").join("") + "</span></button>";
+    let html;
+    if (S.page === "product") {
+      const items = itemsOf(rows), T = items.reduce((a, g) => a + g.v, 0);
+      html = items.map((g) => card(g.name, "", g.v, g.val, [["Parties with stock", g.who.size], ["Share of stock", T ? fmt((g.v / T) * 100, 1) + "%" : "—"]])).join("");
+    } else {
+      const m = new Map();
+      for (const r of rows) { const k = K.of(r.x); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
+      html = [...m].map(([name, rs_]) => ({ name, rs_, t: sums(rs_, on) })).sort((a, b) => b.t.C - a.t.C || a.name.localeCompare(b.name)).map(({ name, rs_, t }) =>
+        card(name, S.page === "district" ? esc(rs_[0].x.region) : "", t.C, t.V, [["Parties", rs_.length], ["Reported", t.withStock.length + " of " + rs_.length], ["Not updated", t.stale, t.stale ? "bad" : ""], ["Latest report", t.latest >= 0 ? dayTxt(t.latest) : "—"]])).join("");
+    }
+    $("cardsPage").innerHTML = '<section class="tiles" aria-label="Summary">' + tilesHtml(rows, on) + '</section><div class="pcards">' + (html || '<p class="empty">Nothing to show for these filters.</p>') + "</div>";
+  }
+
+  // own stock first, then one colour for each party supplied
+  const PCOL = ["#bf0006", "#257de0", "#f2a600", "#008a17", "#ee7fac", "#6a4ce2", "#00b894", "#f47230", "#5a4634", "#7fb2e8", "#8a7a00", "#302e2e"];
+  const short = (n) => { const i = n.lastIndexOf(","); return (i < 0 ? n : n.slice(0, i)).trim(); };
+  // sales person page: one bar for every report he or she took, on the day it was taken, coloured by party with its name below
+  function takenHtml(base, on) {
+    const series = base.map((r) => ({ x: r.x, days: r.x.days.filter((d) => d <= on && (r.x.snaps.get(d).by || "Not set") === S.k) })).filter((v) => v.days.length)
+      .sort((a, b) => a.x.name.localeCompare(b.x.name, "en", { sensitivity: "base" }));
+    if (!series.length) return "";
+    series.forEach((v, i) => { v.color = PCOL[i % PCOL.length]; });
+    const dates = [...new Set(series.flatMap((v) => v.days))].sort((a, b) => a - b);
+    const mx = Math.max(1, ...series.flatMap((v) => v.days.map((d) => v.x.snaps.get(d).cbox)));
+    const dot = (v) => '<i style="background:' + v.color + '"></i>';
+    return '<article class="card"><div class="card-head"><h2>Party stock taken on each day</h2><div class="key"><span>C Box</span></div></div><div class="key pkey">' +
+      series.map((v) => "<span>" + dot(v) + esc(short(v.x.name)) + "</span>").join("") + '</div><div class="cols multi" id="taken">' +
+      dates.map((d) => { const day = series.filter((v) => v.days.includes(d));
+        return '<div class="wk-col" style="width:' + Math.max(112, day.length * 44 + 8) + 'px"><div class="wk-bars">' +
+          day.map((v) => { const c = v.x.snaps.get(d).cbox; return '<div class="wk-bar ac" style="height:' + (c / mx) * 100 + "%;background:" + v.color + '" title="' + esc(v.x.name) + " · " + fmtDay(d) + ": " + fmt(c, 1) + ' C Box"><span>' + fmt(c) + "</span></div>"; }).join("") +
+          '</div><div class="wk-lbl">' + dayLbl(d) + '</div><div class="who">' + day.map((v) => "<span>" + dot(v) + '<button type="button" class="lnk" data-d="' + esc(v.x.key) + '">' + esc(short(v.x.name)) + "</button></span>").join("") + "</div></div>"; }).join("") + "</div></article>";
+  }
+
+  // one region, district, sales person or product
+  function renderOne(all, on) {
+    const K = KINDS[S.page], isP = S.page === "product";
+    const base = pickRows(all, on, K.own);
+    const rows = isP ? base.map((r) => ({ ...r, ...inProd(r.s, S.k) })).filter((r) => r.has) : base.filter((r) => K.of(r.x) === S.k);
+    const box = (title, inner) => '<article class="card"><div class="card-head"><h2>' + title + "</h2></div>" + inner + "</article>";
+    const barBox = (title, h) => box(title, '<div class="hb">' + h + "</div>");
+    const geo = isP || S.page === "sales" ? "" : S.page === "district" && rows.length ? "<b>" + esc(rows[0].x.region) + "</b>" : "";
+    let tiles = tilesHtml(rows, on);
+    if (isP) {
+      const t = sums(rows, on);
+      tiles = tile("Stock in hand", fmt(t.C, 1), "C Box", fmt(rows.reduce((a, r) => a + r.units, 0)) + " units") + tile("Stock value", rs(t.V), "", "at PTD") +
+        tile("Parties with stock", rows.length, "", "") + tile("Not updated", t.stale, "", "last report over " + STALE + " days old", t.stale ? "bad" : "good") +
+        tile("Latest report", t.latest >= 0 ? shortDay(t.latest) : "—", t.latest >= 0 ? wday(t.latest) : "", t.latest >= 0 ? beforeText(on, t.latest) : "");
+    }
+    const regionBars = () => barBox("Stock by region", groupBars(rows, KINDS.region.of, "data-go-region"));
+    const districtBars = () => barBox("Stock by district", groupBars(rows, KINDS.district.of, "data-go-district"));
+    const itemBars = () => '<article class="card">' + productsHtml("op", "Stock by product") + "</article>";
+    const salesB = () => barBox("Stock by salesperson", salesBars(rows, on, "data-go-sales"));
+    const middle = isP ? '<div class="grid">' + regionBars() + salesB() + "</div>" + districtBars()
+      : S.page === "region" ? '<div class="grid">' + districtBars() + salesB() + "</div>" + itemBars()
+      : S.page === "district" ? '<div class="grid">' + itemBars() + salesB() + "</div>"
+      : '<div class="grid">' + districtBars() + itemBars() + "</div>";
+    $("cardsPage").innerHTML = '<div><button type="button" class="back" data-page="' + S.page + '">← ' + K.all + "</button></div>" +
+      '<section class="dhead"><h2>' + esc(S.k === "Not set" ? K.one + " not set" : S.k) + "</h2>" + (geo ? '<div class="dmeta">' + geo + "</div>" : "") + "</section>" +
+      '<section class="tiles">' + tiles + "</section>" +
+      (S.page === "sales" ? takenHtml(base, on) : "") +
+      box("Stock in hand over time", '<div class="cols" id="oneTrend">' + trendHtml(isP ? base : rows, on, isP ? S.k : null) + "</div>") +
+      middle +
+      partiesHtml();
+    wireParties(rows, on);
+    if (!isP) wireProducts("op", rows);
+    toEnd("oneTrend");
+    if ($("taken")) toEnd("taken");
+  }
+
   function renderDetail(x, on) {
-    $("home").hidden = true; $("detail").hidden = false;
+    $("home").hidden = true; $("distPage").hidden = true; $("cardsPage").hidden = true; $("detail").hidden = false;
     const s = snapAt(x, on);
     const hist = x.days.filter((d) => d <= on);
     const subs = [...D.dists.values()].filter((y) => y.supplierKey === x.key);
@@ -536,40 +798,70 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     if (!x.geo.district) notes.push("No district found: " + esc(x.geo.why) + ".");
     else if (x.geo.guess) notes.push("District matched from “" + esc(x.geo.guess) + "” by close spelling.");
 
-    let html = '<div><button type="button" class="back" id="back">← All distributors</button></div>' +
+    let html = '<div><button type="button" class="back" id="back">← ' + (S.k ? esc(S.k === "Not set" ? KINDS[S.page].one + " not set" : S.k) : "All parties") + '</button></div>' +
       '<section class="dhead"><h2>' + esc(x.name) + '</h2><div class="dmeta">' + typeTag(x.typeLabel) + (x.status === "Inactive" ? '<span class="tag off">Inactive</span>' : '<span class="tag" style="background:var(--good-bg);color:var(--good)">Active</span>') + "</div><div class=\"dmeta\">" + meta + "</div>" + notes.map((t) => '<div class="note">' + t + "</div>").join("") + "</section>";
     html += '<section class="tiles">' +
       tile("Stock in hand", s ? fmt(s.cbox, 1) : "—", s ? "C Box" : "", s ? fmt(s.units) + " units" : "no report") +
       tile("Stock value", s ? rs(s.val) : "—", "", "at PTD") +
-      tile("Last stock report", s ? shortDay(s.day) : "—", "", s ? (on - s.day === 0 ? "on the as-on date" : on - s.day + (on - s.day === 1 ? " day" : " days") + " before " + shortDay(on)) : "never reported", s && on - s.day > STALE ? "bad" : "") +
+      tile("Last stock report", s ? shortDay(s.day) : "—", s ? wday(s.day) : "", s ? (on - s.day === 0 ? "on the as-on date" : on - s.day + (on - s.day === 1 ? " day" : " days") + " before " + dayTxt(on)) : "never reported", s && on - s.day > STALE ? "bad" : "") +
       tile("Reports", hist.length, "", hist.length ? "since " + fmtDay(hist[0]) : "") +
       (subs.length ? tile("Sub stockists", subs.length, "", subs.reduce((a, y) => a + ((snapAt(y, on) || {}).cbox || 0), 0).toLocaleString("en-IN", { maximumFractionDigits: 1 }) + " C Box with them") : "") + "</section>";
 
-    if (s) {
-      const items = s.items.slice().sort((a, b) => b.cbox - a.cbox);
-      html += '<article class="card"><div class="card-head"><h2>Stock by item</h2><div class="key"><span>Report of ' + fmtDay(s.day) + '</span></div></div><div class="tablebox"><table><thead><tr><th class="dist">Item</th><th>Range</th><th class="n">Units</th><th class="n">C Box</th><th class="n">PTD</th><th class="n">Value</th></tr></thead><tbody>' +
-        items.map((it) => '<tr><td class="dist">' + esc(it.prod) + '</td><td class="muted">' + esc(it.cat) + '</td><td class="n">' + fmt(it.units) + '</td><td class="n"><b>' + fmt(it.cbox, 2) + '</b></td><td class="n">' + fmt(it.ptd, 2) + '</td><td class="n">' + rs(it.val) + "</td></tr>").join("") +
-        '</tbody><tfoot><tr class="tot"><td class="dist">Total</td><td></td><td class="n">' + fmt(s.units) + '</td><td class="n">' + fmt(s.cbox, 2) + '</td><td></td><td class="n">' + rs(s.val) + "</td></tr></tfoot></table></div></article>";
-    }
-    if (hist.length) {
-      const sn = hist.map((d) => x.snaps.get(d)); const mx = Math.max(1, ...sn.map((v) => v.cbox));
-      html += '<article class="card"><div class="card-head"><h2>Stock on each report</h2><div class="key"><span>C Box</span></div></div><div class="cols">' +
-        sn.map((v) => '<div class="wk-col' + (s && v.day === s.day ? " sel" : "") + '"><div class="wk-bars"><div class="wk-bar ac" style="height:' + (v.cbox / mx) * 100 + '%"><span>' + fmt(v.cbox) + '</span></div></div><div class="wk-lbl">' + shortDay(v.day) + "</div></div>").join("") + "</div>";
-      if (hist.length > 1) {
-        const cols = hist.slice(-8).reverse();
-        const prods = [...new Set([].concat(...cols.map((d) => x.snaps.get(d).items.map((i) => i.prod))))].sort();
-        html += '<div class="tablebox"><table><thead><tr><th class="dist">Item (C Box)</th>' + cols.map((d) => '<th class="n">' + shortDay(d) + "</th>").join("") + "</tr></thead><tbody>" +
-          prods.map((p) => '<tr><td class="dist">' + esc(p) + "</td>" + cols.map((d) => { const it = x.snaps.get(d).items.filter((i) => i.prod === p); return '<td class="n">' + (it.length ? fmt(it.reduce((a, i) => a + i.cbox, 0), 2) : '<span class="muted">—</span>') + "</td>"; }).join("") + "</tr>").join("") + "</tbody></table></div>";
-      }
+    // a bar only on the dates a report was sent. A party that supplies others also gets a bar, in its own colour,
+    // for each party it supplies, on that party's own report dates
+    const sup = x.supplierKey ? D.dists.get(x.supplierKey) : null, off = sup ? 2 : 1; // the party that supplies this one also gets its bars
+    const series = [{ x, own: true, color: PCOL[0] }, ...(sup ? [{ x: sup, sup: true, color: PCOL[1] }] : []),
+      ...subs.slice().sort((a, b) => a.name.localeCompare(b.name)).map((y, i) => ({ x: y, color: PCOL[off + (i % (PCOL.length - off))] }))].filter((v) => v.x.days.some((d) => d <= on));
+    const multi = subs.length > 0 || series.some((v) => v.sup);
+    const role = (v) => (v.own ? " (own stock)" : v.sup ? " (supplied by)" : "");
+    const noSup = sup && !series.some((v) => v.sup) ? '<div class="key pkey"><span>Supplied by ' + esc(short(sup.name)) + ": no stock report, so no bar</span></div>" : "";
+    const dates = [...new Set(series.flatMap((v) => v.x.days))].filter((d) => d <= on).sort((a, b) => a - b);
+    if (dates.length) {
+      const mx = Math.max(1, ...series.flatMap((v) => v.x.days.filter((d) => d <= on).map((d) => v.x.snaps.get(d).cbox)));
+      const label = (v) => esc(short(v.x.name)) + role(v);
+      const dot = (v) => '<i style="background:' + v.color + '"></i>';
+      html += '<article class="card"><div class="card-head"><h2>Stock on each report</h2><div class="key"><span>C Box</span></div></div>' +
+        (multi ? '<div class="key pkey">' + series.map((v) => "<span>" + dot(v) + label(v) + "</span>").join("") + "</div>" : "") + noSup +
+        '<div class="cols' + (multi ? " multi" : "") + '" id="dTrend">' +
+        dates.map((d) => { const on_ = series.filter((v) => v.x.snaps.has(d));
+          return '<div class="wk-col' + (!multi && s && d === s.day ? " sel" : "") + '"' + (multi ? ' style="width:' + Math.max(112, on_.length * 44 + 8) + 'px"' : "") + '><div class="wk-bars">' +
+            on_.map((v) => { const c = v.x.snaps.get(d).cbox; return '<div class="wk-bar ac" style="height:' + (c / mx) * 100 + "%;background:" + v.color + '" title="' + esc(v.x.name) + " · " + fmtDay(d) + ": " + fmt(c, 1) + ' C Box"><span>' + fmt(c) + "</span></div>"; }).join("") +
+            '</div><div class="wk-lbl">' + dayLbl(d) + "</div>" + (multi ? '<div class="who">' + on_.map((v) => "<span>" + dot(v) + esc(short(v.x.name)) + "</span>").join("") + "</div>" : "") + "</div>"; }).join("") + "</div>";
       html += "</article>";
     }
     if (subs.length) {
-      const sr = subs.map((y) => ({ y, s: snapAt(y, on) })).sort((a, b) => ((b.s || {}).cbox || 0) - ((a.s || {}).cbox || 0));
-      html += '<article class="card"><div class="card-head"><h2>Sub stockists supplied</h2></div><div class="tablebox"><table><thead><tr><th class="dist">Sub stockist</th><th>District</th><th>Salesperson</th><th>Last stock report</th><th class="n">C Box</th><th class="n">Value</th></tr></thead><tbody>' +
-        sr.map(({ y, s: t }) => '<tr><td class="dist"><button type="button" class="lnk" data-d="' + esc(y.key) + '">' + esc(y.name) + "</button>" + (y.status === "Inactive" ? ' <span class="tag off">Inactive</span>' : "") + "</td><td>" + esc(y.district) + "</td><td>" + esc(y.sales || "—") + "</td><td>" + ageHtml(t ? t.day : null, on) + '</td><td class="n"><b>' + (t ? fmt(t.cbox, 1) : "—") + '</b></td><td class="n">' + (t ? rs(t.val) : "—") + "</td></tr>").join("") + "</tbody></table></div></article>";
+      const sr = subs.map((y) => rowAt(y, on)).sort((m, n) => n.cbox - m.cbox || m.x.name.localeCompare(n.x.name));
+      html += '<article class="card"><div class="card-head"><h2>Sub stockists supplied</h2></div><div class="pcards">' + sr.map((r) => partyCard(r, on, false)).join("") + "</div></article>";
     }
-    if (!s && !subs.length) html += '<div class="msg">No stock report for this distributor up to ' + fmtDay(on) + ".</div>";
+    // one small graph per item, each with its own scale, to show that item's rise or fall (with a single date there is
+    // no rise or fall, so all items share one scale). A party that supplies others also gets their bars, in the same
+    // colours as the graph above and only on their own report dates
+    if (dates.length) {
+      const use = multi ? dates : dates.slice(-8);
+      const names = [...new Set(series.filter((v) => !v.sup).flatMap((v) => v.x.days.filter((d) => use.includes(d)).flatMap((d) => v.x.snaps.get(d).items.map((i) => i.prod))))];
+      const rowsI = names.map((p) => {
+        const cols = use.map((d) => ({ d, bars: series.filter((v) => v.x.snaps.has(d)).map((v) => {
+          const q = inProd(v.x.snaps.get(d), p); if (q.has) return { v, c: q.cbox };
+          // not in this report: a dash (where parties are mixed, only on the first report after the item was there)
+          const i = v.x.days.indexOf(d); return !multi || (i > 0 && inProd(v.x.snaps.get(v.x.days[i - 1]), p).has) ? { v, c: null } : null;
+        }).filter(Boolean) })).filter((k) => k.bars.length);
+        return { p, cols, now: series.filter((v) => !v.sup).reduce((n, v) => n + inProd(snapAt(v.x, on), p).cbox, 0), max: Math.max(...cols.flatMap((k) => k.bars.map((q) => q.c || 0))) };
+      }).sort((m, n) => n.now - m.now || n.max - m.max || m.p.localeCompare(n.p));
+      const top = Math.max(...rowsI.map((r) => r.max));
+      html += '<article class="card"><div class="card-head"><h2>Stock by item on each report</h2><div class="key"><span>C Box</span></div></div>' +
+        (multi ? '<div class="key pkey">' + series.map((v) => '<span><i style="background:' + v.color + '"></i>' + esc(short(v.x.name)) + role(v) + "</span>").join("") + "</div>" : "") +
+        '<div class="minis' + (multi ? " multi" : "") + '">' +
+        rowsI.map(({ p, cols, max }) => { const mx = (use.length > 1 ? max : top) || 1;
+          return '<div class="mini-g"><button type="button" class="lnk" data-go-product="' + esc(p) + '">' + esc(p) + '</button><div class="mini-cols">' +
+            cols.map((k) => '<div class="mini-c"' + (k.bars.length > 1 ? ' style="flex-grow:' + k.bars.length + ";min-width:" + k.bars.length * 34 + "px;max-width:" + k.bars.length * 48 + 'px"' : "") + '><div class="mini-p">' +
+              k.bars.map(({ v, c }) => { const tip = ' title="' + (multi ? esc(v.x.name) + " · " : "") + esc(p) + " · " + fmtDay(k.d) + ": " + (c == null ? "not in this report" : fmt(c, 2) + " C Box") + '"';
+                return c == null ? '<span class="mini-none"' + tip + (multi ? ' style="color:' + v.color + '"' : "") + ">—</span>" : '<div class="mini-b"' + tip + ' style="height:' + (c / mx) * 100 + "%" + (multi ? ";background:" + v.color : "") + '"><span>' + fmt(c, 1) + "</span></div>"; }).join("") +
+              '</div><div class="mini-l">' + (multi || use.length > 6 ? shortDay(k.d).replace(" ", "<br>") : shortDay(k.d)) + '<span class="wd">' + wday(k.d) + "</span>" + "</div></div>").join("") + "</div></div>"; }).join("") + "</div></article>";
+    }
+    if (!s && !subs.length) html += '<div class="msg">No stock report for this party up to ' + fmtDay(on) + ".</div>";
     $("detail").innerHTML = html;
+    if ($("dTrend")) toEnd("dTrend");
+    $("detail").querySelectorAll(".minis.multi .mini-cols").forEach((e) => { e.scrollLeft = e.scrollWidth; });
   }
 
   // ---------- events ----------
@@ -580,21 +872,49 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   $("fType").addEventListener("change", (e) => go(() => { S.type = e.target.value; }));
   $("fSales").addEventListener("change", (e) => go(() => { S.sales = e.target.value; }));
   $("fStatus").addEventListener("change", (e) => go(() => { S.status = e.target.value; }));
-  $("reset").addEventListener("click", () => go(() => { Object.assign(S, { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "" }); $("q").value = ""; }));
-  $("q").addEventListener("input", (e) => { S.q = e.target.value; render(); });
+  $("reset").addEventListener("click", () => go(() => { Object.assign(S, { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", pick: null, one: null, prod: null }); $("q").value = ""; }));
+  $("fSort").addEventListener("change", (e) => { S.cardSort = e.target.value; S.limit = 50; render(); });
+  // search box with a dropdown of names: typing narrows the cards, picking a name shows only that card
+  function combo(q, ul, btn, api) {
+    let at = -1, opt = [];
+    const close = () => { ul.hidden = true; at = -1; q.setAttribute("aria-expanded", "false"); q.removeAttribute("aria-activedescendant"); };
+    const mark = () => { [...ul.children].forEach((li, i) => { li.classList.toggle("on", i === at); li.setAttribute("aria-selected", i === at); if (i === at) { li.scrollIntoView({ block: "nearest" }); q.setAttribute("aria-activedescendant", li.id); } }); };
+    const open = (all) => {
+      const s = all || api.picked() ? "" : q.value.trim().toLowerCase();
+      opt = api.names().filter((n) => n.name.toLowerCase().includes(s)); at = -1;
+      if (api.picked() || q.value) opt = [{ key: null, name: api.all || "All parties", sub: "" }, ...opt];
+      ul.innerHTML = opt.map((n, i) => '<li role="option" id="' + ul.id + 'o' + i + '" data-i="' + i + '"' + (n.key ? "" : ' class="all"') + ">" + esc(n.name) + (n.sub ? '<span class="sub-l">' + esc(n.sub) + "</span>" : "") + "</li>").join("") || '<li class="none">No name matches</li>';
+      ul.hidden = false; ul.scrollTop = 0; q.setAttribute("aria-expanded", "true");
+    };
+    const choose = (n) => { q.value = n.key ? n.name : ""; close(); api.choose(n); };
+    q.addEventListener("focus", () => { q.select(); open(); });
+    q.addEventListener("click", () => { if (ul.hidden) open(); });
+    q.addEventListener("input", () => { api.typed(q.value); open(); });
+    q.addEventListener("blur", close);
+    q.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (ul.hidden) open(); if (opt.length) { at = (at + (e.key === "ArrowDown" ? 1 : at < 0 ? 0 : -1) + opt.length) % opt.length; mark(); } }
+      else if (e.key === "Enter") { if (!ul.hidden && at >= 0) choose(opt[at]); else close(); }
+      else if (e.key === "Escape") close();
+    });
+    ul.addEventListener("mousedown", (e) => e.preventDefault()); // keep the box focused while picking
+    ul.addEventListener("click", (e) => { const li = e.target.closest("[data-i]"); if (li) choose(opt[+li.dataset.i]); });
+    btn.addEventListener("mousedown", (e) => { e.preventDefault(); if (!ul.hidden) return close(); q.focus(); open(true); });
+  }
+  combo($("q"), $("qList"), $("qBtn"), { names: () => nameList, picked: () => S.pick, typed: (v) => { S.pick = null; S.q = v; S.limit = 50; render(); }, choose: (n) => { S.pick = n.key; S.q = ""; S.limit = 50; render(); } });
   $("reload").addEventListener("click", load);
-  let homeScroll = 0;
+  let listScroll = 0;
   document.addEventListener("click", (e) => {
     const b = (sel) => e.target.closest(sel);
     let el;
-    if ((el = b("[data-d]"))) { if (!S.d) homeScroll = scrollY; go(() => { S.d = el.dataset.d; }, true); scrollTo(0, 0); return; }
-    if (b("#back")) { go(() => { S.d = null; }, true); requestAnimationFrame(() => scrollTo(0, homeScroll)); return; }
+    if ((el = b("[data-d]"))) { if (!S.d) listScroll = scrollY; go(() => { S.d = el.dataset.d; if (S.page === "home") S.page = "distributors"; }, true); scrollTo(0, 0); return; }
+    if ((el = b("[data-page]"))) { go(() => { S.d = null; S.k = null; S.page = el.dataset.page; }, true); scrollTo(0, 0); return; }
+    for (const kind of Object.keys(KINDS)) if ((el = b("[data-go-" + kind + "]"))) { const name = el.getAttribute("data-go-" + kind); go(() => { S.d = null; S.page = kind; S.k = name; }, true); scrollTo(0, 0); return; }
+    if (b("#back")) { go(() => { S.d = null; }, true); requestAnimationFrame(() => scrollTo(0, listScroll)); return; }
     if ((el = b("[data-region]"))) return go(() => { S.region = el.dataset.region; S.district = "All"; });
     if ((el = b("[data-district]"))) return go(() => { S.district = el.dataset.district; });
     if ((el = b("[data-sales]"))) return go(() => { S.sales = el.dataset.sales; });
     if ((el = b("[data-on]"))) return go(() => { S.asOn = parseDay(el.dataset.on); });
     if (b("#more")) { S.limit = 1e9; return render(); }
-    if ((el = b("[data-sort]"))) { const k = el.dataset.sort; if (S.sort === k) S.dir = -S.dir; else { S.sort = k; S.dir = k === "name" || k === "type" || k === "district" ? 1 : -1; } render(); }
   });
   addEventListener("popstate", () => { readHash(); render(); });
 
