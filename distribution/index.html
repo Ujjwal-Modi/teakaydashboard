@@ -233,6 +233,26 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
 .more { border: 0; background: none; color: var(--red); font-weight: 600; cursor: pointer; padding: 6px 0; }
+/* party page: latest stock of every party */
+.sortb { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.sortb button { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 5px 14px; font-weight: 600; cursor: pointer; }
+.sortb button:hover { border-color: var(--red); color: var(--red); }
+.sortb button.on { background: var(--red); border-color: var(--red); color: #fff; }
+.cols.latest .wk-col { width: auto; min-width: 64px; }
+.cols.latest .wk-bars { gap: 4px; padding-left: 4px; padding-right: 4px; }
+.cols.latest .wk-bars .pb { display: flex; flex: 0 0 36px; height: 100%; align-items: flex-end; justify-content: center; cursor: pointer; border-radius: 4px; }
+.cols.latest .wk-bars .pb .wk-bar { width: 26px; min-height: 2px; }
+.cols.latest .wk-bars .pb:hover, .cols.latest .wk-bars .pb:focus-visible { background: var(--rose); }
+.cols.latest .wk-bars .pb:hover .wk-bar, .cols.latest .wk-bars .pb:focus-visible .wk-bar { background: var(--red-dark); }
+.cols.latest .wk-bars .pb:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+.cols.latest.wide { align-items: flex-start; }
+.cols.latest.wide .wk-col { width: 110px; }
+.cols.latest.wide .wk-lbl { overflow-wrap: anywhere; line-height: 1.25; }
+.cols.latest.wide .wk-bars .pb { flex-basis: 76px; }
+.cols.latest.wide .wk-bars .pb .wk-bar { width: 60px; }
+.cols.latest.wide .wk-bar span { font-size: 13px; font-weight: 600; color: var(--ink); }
+.tip { position: fixed; z-index: 50; pointer-events: none; max-width: min(20rem, calc(100vw - 16px)); background: var(--ink); color: #fff; border-radius: 8px; padding: 8px 12px; font-size: 13px; line-height: 1.4; box-shadow: 0 6px 20px rgba(48, 46, 46, .25); }
+.tip b { display: block; font-size: 14px; }
 .ftext { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 </style>
 </head>
@@ -296,6 +316,13 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   <div id="distPage" class="stack" hidden>
     <section class="tiles" id="distTiles" aria-label="Summary"></section>
 
+    <article class="card">
+      <div class="card-head"><h2>Latest stock of all parties</h2>
+        <div class="sortb" id="latestSort"><span>Sort by</span><button type="button" data-lsort="date"></button><button type="button" data-lsort="cbox"></button></div></div>
+      <div class="key"><span>C Box, by date of last stock report</span></div>
+      <div class="cols latest" id="latest"></div>
+    </article>
+
     <div class="dbar">
       <div class="f combo"><label for="q">Search party</label>
         <input type="text" id="q" role="combobox" aria-expanded="false" aria-controls="qList" aria-autocomplete="list" autocomplete="off" placeholder="Type or pick a name">
@@ -329,6 +356,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   <!-- one distributor -->
   <div id="detail" class="stack" hidden></div>
 </main>
+<div class="tip" id="tip" hidden></div>
 
 <script>
 (() => {
@@ -471,7 +499,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   function snapAt(x, day) { let best = null; for (const d of x.days) { if (d > day) break; best = d; } return best == null ? null : x.snaps.get(best); }
 
   // ---------- state ----------
-  const S = { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", pick: null, cardSort: "cbox:-1", d: null, page: "home", k: null, limit: 50 };
+  const S = { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", pick: null, cardSort: "cbox:-1", latest: { k: "date", dir: 1 }, gsort: { k: "cbox", dir: -1 }, d: null, page: "home", k: null, limit: 50 };
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1));
     S.d = p.get("d"); const pg = p.get("p"); S.page = pg === "distributors" || KINDS[pg] ? pg : S.d ? "distributors" : "home"; S.k = KINDS[S.page] ? p.get("k") : null; S.asOn = p.get("on") ? parseDay(p.get("on")) : null;
@@ -560,7 +588,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   }
   function itemsOf(rows) {
     const im = new Map();
-    for (const r of rows) if (r.s) for (const it of r.s.items) { const g = im.get(it.prod) || { name: it.prod, key: it.prod, cat: it.cat, v: 0, val: 0, units: 0, who: new Set() }; g.v += it.cbox; g.val += it.val; g.units += it.units; g.who.add(r.x.key); im.set(it.prod, g); }
+    for (const r of rows) if (r.s) for (const it of r.s.items) { const g = im.get(it.prod) || { name: it.prod, key: it.prod, cat: it.cat, v: 0, val: 0, units: 0, last: -1, who: new Set() }; g.v += it.cbox; g.val += it.val; g.units += it.units; g.last = Math.max(g.last, r.last); g.who.add(r.x.key); im.set(it.prod, g); }
     return [...im.values()].sort((a, b) => b.v - a.v);
   }
   // stock of each salesperson (latest report of each of their distributors) with the date of their newest report
@@ -572,6 +600,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   // ---------- render ----------
   function render() {
     if (!D) return;
+    showTip(null);
     const all = [...D.dists.values()];
     if (!D.hasStock && !all.length) { $("home").hidden = true; $("distPage").hidden = true; $("cardsPage").hidden = true; $("detail").hidden = true; $("empty").hidden = false; $("empty").textContent = "No stock report found in the Stock Dashboard sheet. Import the stock report into the Stock_Report tab."; return; }
     $("empty").hidden = true;
@@ -587,9 +616,11 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     S.type = opts($("fType"), "All types", TYPES.filter((t) => all.some((x) => x.typeLabel === t)), S.type);
     S.sales = opts($("fSales"), "All salespeople", [...new Set(all.map((x) => x.sales).filter(Boolean))].sort(), S.sales);
     $("fStatus").value = S.status;
-    $("reset").disabled = S.asOn == null && S.region === "All" && S.district === "All" && S.type === "All" && S.sales === "All" && S.status === "Active" && !S.q && !S.pick;
+    const one = !!S.d && D.dists.has(S.d);
+    $("reset").disabled = one ? S.asOn == null : S.asOn == null && S.region === "All" && S.district === "All" && S.type === "All" && S.sales === "All" && S.status === "Active" && !S.q && !S.pick;
     writeHash(false);
-    for (const [f, id] of Object.entries(FILTERS)) $(id).closest("label").hidden = !S.d && !!S.k && (KINDS[S.page].own.includes(f));
+    for (const [f, id] of Object.entries(FILTERS)) $(id).closest("label").hidden = one || (!!S.k && KINDS[S.page].own.includes(f));
+    $("fType").closest("label").hidden = $("fStatus").closest("label").hidden = one; // one party's page: only the date applies
     document.querySelectorAll(".pages [data-page]").forEach((b) => { const on = b.dataset.page === S.page; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
 
     if (S.d && D.dists.has(S.d)) return renderDetail(D.dists.get(S.d), on);
@@ -610,6 +641,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     }
 
     $("distTiles").innerHTML = tilesHtml(rows, on);
+    drawLatest = () => latestStock(rows); drawLatest();
     renderDistCards(rows, on);
     // names to check
     const noGeo = all.filter((x) => !x.geo.district && x.status === "Active");
@@ -623,6 +655,32 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     $("checkSum").textContent = "Names to check (" + (notIn.length + noGeo.length + guessed.length) + ")";
     $("checkBody").innerHTML = parts.join("");
   }
+
+  // party page: one bar for every party, its latest report. By date the bars stand together under the report date,
+  // by stock they stand in one line with their own date below
+  let drawLatest = () => {};
+  function latestStock(rows) {
+    const { k, dir } = S.latest, list = rows.filter((r) => r.s);
+    const high = (a, b) => b.cbox - a.cbox || a.x.name.localeCompare(b.x.name);
+    let groups;
+    if (k === "date") groups = [...new Set(list.map((r) => r.last))].sort((a, b) => (a - b) * dir).map((d) => ({ d, rows: list.filter((r) => r.last === d).sort(high) }));
+    else groups = list.sort((a, b) => (a.cbox - b.cbox) * dir || a.x.name.localeCompare(b.x.name)).map((r) => ({ d: r.last, rows: [r] }));
+    const mx = Math.max(1, ...list.map((r) => r.cbox));
+    $("latest").innerHTML = groups.map((g) => '<div class="wk-col"><div class="wk-bars">' + g.rows.map((r) =>
+      '<button type="button" class="pb" data-d="' + esc(r.x.key) + '" data-tip="' + esc("<b>" + esc(r.x.name) + "</b>" + fmt(r.cbox, 1) + " C Box · " + rs(r.val) + "<br>" + fmtDay(r.last)) + '" aria-label="' + esc(r.x.name + ", " + fmt(r.cbox, 1) + " C Box, " + fmtDay(r.last)) + '"><div class="wk-bar ac" style="height:' + (Math.max(0, r.cbox) / mx) * 100 + '%"><span>' + fmt(r.cbox) + "</span></div></button>").join("") +
+      '</div><div class="wk-lbl">' + dayLbl(g.d) + "</div></div>").join("") || '<p class="empty">No stock reports up to this date.</p>';
+    const text = { date: dir > 0 ? "Date: oldest first" : "Date: newest first", cbox: dir > 0 ? "Stock: low to high" : "Stock: high to low" };
+    document.querySelectorAll("[data-lsort]").forEach((b) => { const me = b.dataset.lsort === k; b.classList.toggle("on", me); b.setAttribute("aria-pressed", me); b.textContent = me ? text[k] : b.dataset.lsort === "date" ? "Date" : "Stock"; });
+    if (k === "date" && dir > 0) toEnd("latest"); else $("latest").scrollLeft = 0; // open on the newest dates, or on the first bar
+    $("tip").hidden = true;
+  }
+  const showTip = (el) => {
+    const t = $("tip"); if (!el) { t.hidden = true; return; }
+    t.innerHTML = el.dataset.tip; t.hidden = false;
+    const b = el.querySelector(".wk-bar").getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, y = b.top - 24 - h;
+    t.style.left = Math.max(8, Math.min(innerWidth - w - 8, b.left + b.width / 2 - w / 2)) + "px";
+    t.style.top = Math.max(8, y) + "px";
+  };
 
   // one party as a card; clicking it opens the party's page
   function partyCard(r, on, withSup) {
@@ -710,21 +768,64 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
     draw();
   }
 
+  // region, district, sales person and product pages: one bar each, the latest stock of all its parties together
+  function groupLatest(groups, title) {
+    const { k, dir } = S.gsort, list = groups.filter((g) => g.t.withStock.length);
+    if (!list.length) return "";
+    const v = (g) => (k === "date" ? g.t.latest : g.t.C);
+    list.sort((a, b) => (v(a) - v(b)) * dir || a.name.localeCompare(b.name));
+    const mx = Math.max(1, ...list.map((g) => g.t.C));
+    const btn = (id, text) => '<button type="button" data-gsort="' + id + '" aria-pressed="' + (id === k) + '"' + (id === k ? ' class="on"' : "") + ">" + text + "</button>";
+    return '<article class="card"><div class="card-head"><h2>' + title + '</h2><div class="sortb"><span>Sort by</span>' +
+      btn("cbox", k === "cbox" ? (dir > 0 ? "Stock: low to high" : "Stock: high to low") : "Stock") + btn("date", k === "date" ? (dir > 0 ? "Date: oldest first" : "Date: newest first") : "Date") +
+      '</div></div><div class="key"><span>C Box, with date of latest report</span></div><div class="cols latest wide">' +
+      list.map((g) => '<div class="wk-col"><div class="wk-bars"><button type="button" class="pb" data-go-' + S.page + '="' + esc(g.name) + '" data-tip="' + esc("<b>" + esc(g.name) + "</b>" + fmt(g.t.C, 1) + " C Box · " + rs(g.t.V) + "<br>" + g.note + "<br>Latest report " + fmtDay(g.t.latest)) + '" aria-label="' + esc(g.name + ", " + fmt(g.t.C, 1) + " C Box, latest report " + fmtDay(g.t.latest)) + '"><div class="wk-bar ac" style="height:' + (Math.max(0, g.t.C) / mx) * 100 + '%"><span>' + fmt(g.t.C) + '</span></div></button></div><div class="wk-lbl">' + esc(g.name) + '<span class="wd">' + dayTxt(g.t.latest) + "</span></div></div>").join("") + "</div></article>";
+  }
+
   // the cards of one kind
   function renderCards(all, on) {
     const K = KINDS[S.page], rows = pickRows(all, on, []);
     const card = (name, sub, v, val, lines) => '<button type="button" class="pcard" data-go-' + S.page + '="' + esc(name) + '"><span class="pc-name">' + esc(name) + "</span>" + (sub ? '<span class="pc-sub">' + sub + "</span>" : "") + '<span class="pc-big">' + fmt(v, 1) + "<small>C Box</small></span><span class=\"pc-val\">" + rs(val) + '</span><span class="pc-lines">' + lines.map(([l, x, c]) => "<span><span>" + l + '</span><b class="' + (c || "") + '">' + x + "</b></span>").join("") + "</span></button>";
-    let html;
+    let list, graph = "";
     if (S.page === "product") {
       const items = itemsOf(rows), T = items.reduce((a, g) => a + g.v, 0);
-      html = items.map((g) => card(g.name, "", g.v, g.val, [["Parties with stock", g.who.size], ["Share of stock", T ? fmt((g.v / T) * 100, 1) + "%" : "—"]])).join("");
+      graph = groupLatest(items.map((g) => ({ name: g.name, t: { C: g.v, V: g.val, latest: g.last, withStock: [...g.who] }, note: g.who.size + (g.who.size === 1 ? " party" : " parties") + " with stock" })), "Latest stock of each product");
+      list = items.map((g) => ({ name: g.name, sub: "", some: true, cbox: g.v, val: g.val, last: g.last, n: g.who.size, html: card(g.name, "", g.v, g.val, [["Parties with stock", g.who.size], ["Share of stock", T ? fmt((g.v / T) * 100, 1) + "%" : "—"]]) }));
     } else {
       const m = new Map();
       for (const r of rows) { const k = K.of(r.x); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
-      html = [...m].map(([name, rs_]) => ({ name, rs_, t: sums(rs_, on) })).sort((a, b) => b.t.C - a.t.C || a.name.localeCompare(b.name)).map(({ name, rs_, t }) =>
-        card(name, S.page === "district" ? esc(rs_[0].x.region) : "", t.C, t.V, [["Parties", rs_.length], ["Reported", t.withStock.length + " of " + rs_.length], ["Not updated", t.stale, t.stale ? "bad" : ""], ["Latest report", t.latest >= 0 ? dayTxt(t.latest) : "—"]])).join("");
+      const groups = [...m].map(([name, rs_]) => ({ name, rs_, t: sums(rs_, on) })).map((g) => ({ ...g, note: g.t.withStock.length + " of " + g.rs_.length + " parties reported" })).sort((a, b) => b.t.C - a.t.C || a.name.localeCompare(b.name));
+      graph = groupLatest(groups, "Latest stock of each " + K.one.toLowerCase());
+      list = groups.map(({ name, rs_, t }) => ({ name, sub: S.page === "district" ? rs_[0].x.region : "", some: t.withStock.length > 0, cbox: t.C, val: t.V, last: t.latest, n: rs_.length, stale: t.stale,
+        html: card(name, S.page === "district" ? esc(rs_[0].x.region) : "", t.C, t.V, [["Parties", rs_.length], ["Reported", t.withStock.length + " of " + rs_.length], ["Not updated", t.stale, t.stale ? "bad" : ""], ["Latest report", t.latest >= 0 ? dayTxt(t.latest) : "—"]]) }));
     }
-    $("cardsPage").innerHTML = '<section class="tiles" aria-label="Summary">' + tilesHtml(rows, on) + '</section><div class="pcards">' + (html || '<p class="empty">Nothing to show for these filters.</p>') + "</div>";
+    $("cardsPage").innerHTML = '<section class="tiles" aria-label="Summary">' + tilesHtml(rows, on) + "</section>" + graph + '<div class="dbar">' +
+      '<div class="f combo"><label for="kQ">Search ' + K.one.toLowerCase() + '</label><input type="text" id="kQ" role="combobox" aria-expanded="false" aria-controls="kList" aria-autocomplete="list" autocomplete="off" placeholder="Type or pick a name"><button type="button" id="kBtn" tabindex="-1" aria-label="Show all names">▾</button><ul id="kList" role="listbox" aria-label="' + K.all + '" hidden></ul></div>' +
+      '<label class="f"><span>Sort by</span><select id="kSort">' + cardSorts().map(([v, l]) => '<option value="' + v + '">' + l + "</option>").join("") + '</select></label><span class="dcount" id="kCount"></span></div><div class="pcards" id="kCards"></div>';
+    wireCards(list);
+  }
+  const cardSorts = () => [["cbox:-1", "Stock: high to low"], ["cbox:1", "Stock: low to high"], ["val:-1", "Value: high to low"], ["val:1", "Value: low to high"], ["last:-1", "Latest report: newest first"], ["last:1", "Latest report: oldest first"], ["name:1", "Name: A to Z"], ["name:-1", "Name: Z to A"],
+    ["n:-1", S.page === "product" ? "Parties with stock: most first" : "Parties: most first"], ...(S.page === "product" ? [] : [["stale:-1", "Not updated: most first"]])];
+  // search and sort of the cards on a region, district, sales person or product page
+  function wireCards(cards) {
+    const K = KINDS[S.page], off = $("reset").disabled, many = K.all.replace("All ", "");
+    if (!S.cards || S.cards.key !== S.page) S.cards = { key: S.page, q: "", pick: null, sort: "cbox:-1" };
+    const st = S.cards, names = cards.map((c) => ({ key: c.name, name: c.name, sub: c.sub })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    if (st.pick && !names.some((n) => n.key === st.pick)) st.pick = null;
+    const draw = () => {
+      const q = st.q.trim().toLowerCase(), [k, d] = st.sort.split(":"), dir = +d;
+      const none = (c) => ["cbox", "val", "last"].includes(k) && !c.some; // never reported: always at the end
+      const list = cards.filter((c) => (st.pick ? c.name === st.pick : !q || c.name.toLowerCase().includes(q)))
+        .sort((a, b) => none(a) - none(b) || (k === "name" ? a.name.localeCompare(b.name, "en", { sensitivity: "base" }) : a[k] - b[k]) * dir || a.name.localeCompare(b.name));
+      $("kCards").innerHTML = list.map((c) => c.html).join("") || '<p class="empty">' + (cards.length ? "No " + K.one.toLowerCase() + " matches." : "Nothing to show for these filters.") + "</p>";
+      $("kCount").textContent = list.length + " " + (list.length === 1 ? K.one.toLowerCase() : many);
+      $("reset").disabled = off && !st.q && !st.pick;
+    };
+    $("kQ").value = st.pick || st.q;
+    $("kSort").value = st.sort;
+    $("kSort").onchange = (e) => { st.sort = e.target.value; draw(); };
+    combo($("kQ"), $("kList"), $("kBtn"), { all: K.all, names: () => names, picked: () => st.pick, typed: (v) => { st.pick = null; st.q = v; draw(); }, choose: (n) => { st.pick = n.key; st.q = ""; draw(); } });
+    draw();
   }
 
   // own stock first, then one colour for each party supplied
@@ -872,7 +973,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   $("fType").addEventListener("change", (e) => go(() => { S.type = e.target.value; }));
   $("fSales").addEventListener("change", (e) => go(() => { S.sales = e.target.value; }));
   $("fStatus").addEventListener("change", (e) => go(() => { S.status = e.target.value; }));
-  $("reset").addEventListener("click", () => go(() => { Object.assign(S, { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", pick: null, one: null, prod: null }); $("q").value = ""; }));
+  $("reset").addEventListener("click", () => go(() => { if (S.d) { S.asOn = null; return; } Object.assign(S, { asOn: null, region: "All", district: "All", type: "All", sales: "All", status: "Active", q: "", pick: null, one: null, prod: null, cards: null }); $("q").value = ""; }));
   $("fSort").addEventListener("change", (e) => { S.cardSort = e.target.value; S.limit = 50; render(); });
   // search box with a dropdown of names: typing narrows the cards, picking a name shows only that card
   function combo(q, ul, btn, api) {
@@ -902,11 +1003,20 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
   }
   combo($("q"), $("qList"), $("qBtn"), { names: () => nameList, picked: () => S.pick, typed: (v) => { S.pick = null; S.q = v; S.limit = 50; render(); }, choose: (n) => { S.pick = n.key; S.q = ""; S.limit = 50; render(); } });
   $("reload").addEventListener("click", load);
+  $("latestSort").addEventListener("click", (e) => { const b = e.target.closest("[data-lsort]"); if (!b) return; const k = b.dataset.lsort; S.latest = k === S.latest.k ? { k, dir: -S.latest.dir } : { k, dir: k === "date" ? 1 : -1 }; drawLatest(); });
+  for (const id of ["latest", "cardsPage"]) {
+    $(id).addEventListener("mouseover", (e) => showTip(e.target.closest("[data-tip]")));
+    $(id).addEventListener("mouseleave", () => showTip(null));
+    $(id).addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) showTip(e.target.closest("[data-tip]")); });
+    $(id).addEventListener("focusout", () => showTip(null));
+  }
+  $("cardsPage").addEventListener("click", (e) => { const b = e.target.closest("[data-gsort]"); if (!b) return; const k = b.dataset.gsort; S.gsort = { k, dir: k === S.gsort.k ? -S.gsort.dir : -1 }; render(); $("cardsPage").querySelector('[data-gsort="' + k + '"]').focus(); });
+  addEventListener("scroll", () => showTip(null), { passive: true, capture: true });
   let listScroll = 0;
   document.addEventListener("click", (e) => {
     const b = (sel) => e.target.closest(sel);
     let el;
-    if ((el = b("[data-d]"))) { if (!S.d) listScroll = scrollY; go(() => { S.d = el.dataset.d; if (S.page === "home") S.page = "distributors"; }, true); scrollTo(0, 0); return; }
+    if ((el = b("[data-d]"))) { showTip(null); if (!S.d) listScroll = scrollY; go(() => { S.d = el.dataset.d; if (S.page === "home") S.page = "distributors"; }, true); scrollTo(0, 0); return; }
     if ((el = b("[data-page]"))) { go(() => { S.d = null; S.k = null; S.page = el.dataset.page; }, true); scrollTo(0, 0); return; }
     for (const kind of Object.keys(KINDS)) if ((el = b("[data-go-" + kind + "]"))) { const name = el.getAttribute("data-go-" + kind); go(() => { S.d = null; S.page = kind; S.k = name; }, true); scrollTo(0, 0); return; }
     if (b("#back")) { go(() => { S.d = null; }, true); requestAnimationFrame(() => scrollTo(0, listScroll)); return; }
