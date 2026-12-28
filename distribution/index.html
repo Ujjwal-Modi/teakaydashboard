@@ -786,14 +786,9 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
       list.map((g) => '<div class="wk-col"><div class="wk-bars"><button type="button" class="pb" data-go-' + S.page + '="' + esc(g.name) + '" data-tip="' + esc("<b>" + esc(g.name) + "</b>" + fmt(g.t.C, 1) + " C Box · " + rs(g.t.V) + "<br>" + g.note + "<br>Latest report " + fmtDay(g.t.latest) + (g.more ? '<span class="more-t"><em>' + g.more.title + "</em>" + g.more.lines.map(esc).join("<br>") + "</span>" : "")) + '" aria-label="' + esc(g.name + ", " + fmt(g.t.C, 1) + " C Box, latest report " + fmtDay(g.t.latest) + (g.more ? ". " + g.more.title + ": " + g.more.lines.join("; ") : "")) + '"><div class="wk-bar ac" style="height:' + (Math.max(0, g.t.C) / mx) * 100 + '%"><span>' + fmt(g.t.C) + '</span></div></button></div><div class="wk-lbl">' + esc(g.name) + '<span class="wd">' + dayTxt(g.t.latest) + "</span></div></div>").join("") + "</div></article>";
   }
 
-  // the last 5 reports a sales person took, put together by district: "Kushinagar: 25 Dec, 24 Dec"
-  function lastTaken(base, on, who) {
-    const m = new Map();
-    base.flatMap((r) => r.x.days.filter((d) => d <= on && r.x.snaps.get(d).by === who).map((d) => ({ d, x: r.x })))
-      .sort((a, b) => b.d - a.d || a.x.name.localeCompare(b.x.name)).slice(0, 5)
-      .forEach(({ d, x }) => { const k = x.district; if (!m.has(k)) m.set(k, new Map()); m.get(k).set(d, (m.get(k).get(d) || 0) + 1); });
-    return [...m].map(([k, ds]) => k + ": " + [...ds].map(([d, n]) => shortDay(d) + (n > 1 ? " (" + n + ")" : "")).join(", "));
-  }
+  // districts of the last 5 reports a sales person took
+  const lastTaken = (base, on, who) => [...new Set(base.flatMap((r) => r.x.days.filter((d) => d <= on && r.x.snaps.get(d).by === who).map((d) => ({ d, x: r.x })))
+    .sort((a, b) => b.d - a.d || a.x.name.localeCompare(b.x.name)).slice(0, 5).map((v) => v.x.district))];
 
   // the cards of one kind
   function renderCards(all, on) {
@@ -809,7 +804,7 @@ details.check li { break-inside: avoid; margin-bottom: 4px; }
       for (const r of rows) { const k = K.of(r.x); if (!m.has(k)) m.set(k, []); m.get(k).push(r); }
       const groups = [...m].map(([name, rs_]) => ({ name, rs_, t: sums(rs_, on) })).map((g) => ({ ...g, note: g.t.withStock.length + " of " + g.rs_.length + " parties reported" })).sort((a, b) => b.t.C - a.t.C || a.name.localeCompare(b.name));
       if (S.page === "district") for (const g of groups) g.more = { title: "Latest stock taken by", lines: [...new Set(g.t.withStock.map((r) => r.s.by || "Not set"))].sort() };
-      if (S.page === "sales") { const base = pickRows(all, on, ["sales"]); for (const g of groups) g.more = { title: "Districts of last 5 stocks taken", lines: lastTaken(base, on, g.name) }; }
+      if (S.page === "sales") { const base = pickRows(all, on, ["sales"]); for (const g of groups) g.more = { title: "District", lines: lastTaken(base, on, g.name) }; }
       graph = groupLatest(groups, "Latest stock of each " + K.one.toLowerCase());
       list = groups.map(({ name, rs_, t }) => ({ name, sub: S.page === "district" ? rs_[0].x.region : "", some: t.withStock.length > 0, cbox: t.C, val: t.V, last: t.latest, n: rs_.length, stale: t.stale,
         html: card(name, S.page === "district" ? esc(rs_[0].x.region) : "", t.C, t.V, [["Parties", rs_.length], ["Reported", t.withStock.length + " of " + rs_.length], ["Not updated", t.stale, t.stale ? "bad" : ""], ["Latest report", t.latest >= 0 ? dayTxt(t.latest) : "—"]]) }));
